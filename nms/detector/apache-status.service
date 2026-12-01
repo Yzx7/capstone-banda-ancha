@@ -1,0 +1,11 @@
+[Unit]
+Description=Exportador de Apache mod_status (web-1, web-2) para Prometheus
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/detector/apache_status.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

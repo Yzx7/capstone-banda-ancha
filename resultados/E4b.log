@@ -1,0 +1,69 @@
++ nms 'curl -s -u onos:rocks -X DELETE http://132.1.2.1:8181/onos/v1/acl/rules'
++ nms 'sudo sed -i '\''s/^MODO=.*/MODO=bloquear/'\'' /etc/default/detector && sudo systemctl restart detector'
++ en atk-N pkill slowhttptest
++ sleep 40
++ SS=42291
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py marca E4b inicio'
+20:26:24 E4b inicio
++ '[' 240 -gt 0 ']'
++ sleep 60
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py marca E4b ataque_ini'
+20:27:25 E4b ataque_ini
++ en atk-N sh -c 'mkdir -p /root/ataques; DURACION=240 setsid ataque 172.20.100.10 400 > /root/ataques/E4b.log 2>&1 &'
++ sleep 240
++ en atk-N pkill slowhttptest
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py marca E4b ataque_fin'
+20:31:26 E4b ataque_fin
++ sleep 150
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py marca E4b fin'
+20:33:57 E4b fin
++ kill 42291
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py resumen E4b'
+
+=== E4b  (20:26:24 → 20:33:57, 453 s) ===
+serie            etiqueta                        antes                 ataque                despues
+workers_ocupados web-1          med    1.00 máx    1.00 med    7.00 máx  145.00 med    7.00 máx    7.00
+workers_ocupados web-2          med    1.00 máx    1.00 med    1.00 máx    1.00 med    1.00 máx    1.00
+workers_leyendo  web-1          med    0.00 máx    0.00 med    0.00 máx  144.00 med    0.00 máx    0.00
+workers_leyendo  web-2          med    0.00 máx    0.00 med    0.00 máx    0.00 med    0.00 máx    0.00
+kbit_servidos    web-1          med    4.80 máx    5.44 med    4.48 máx   11.84 med    5.44 máx 6559.36
+kbit_servidos    web-2          med    4.48 máx    4.80 med    4.16 máx    5.76 med    4.16 máx    5.76
+disponible_dc    web-1          med    1.00 máx    1.00 med    1.00 máx    1.00 med    1.00 máx    1.00
+disponible_dc    web-2          med    1.00 máx    1.00 med    1.00 máx    1.00 med    1.00 máx    1.00
+t_respuesta      lento-S        med    0.70 máx    1.68 med    1.69 máx   10.35 med    0.72 máx    2.71
+t_respuesta      usu-N1         med    0.09 máx    0.10 med    0.11 máx   10.06 med    0.10 máx    0.11
+t_respuesta      usu-N2         med    0.09 máx    0.12 med    0.10 máx   10.07 med    0.10 máx    0.11
+t_respuesta      usu-S1         med    0.10 máx    1.11 med    1.08 máx   13.07 med    0.09 máx    2.05
+fallos_15s       lento-S        med    0.00 máx    0.00 med    0.00 máx    1.50 med    0.00 máx    0.00
+fallos_15s       usu-N1         med    0.00 máx    0.00 med    0.00 máx    1.50 med    0.00 máx    0.00
+fallos_15s       usu-N2         med    0.00 máx    0.00 med    0.00 máx    1.50 med    0.00 máx    0.00
+fallos_15s       usu-S1         med    0.00 máx    0.00 med    0.00 máx    1.50 med    0.00 máx    0.00
+peticiones_15s   lento-S        med    4.50 máx    6.00 med    4.26 máx    6.00 med    4.50 máx    6.00
+peticiones_15s   usu-N1         med    6.00 máx    7.50 med    4.50 máx    7.50 med    6.00 máx    7.50
+peticiones_15s   usu-N2         med    6.00 máx    7.50 med    4.50 máx    7.50 med    6.00 máx    7.50
+peticiones_15s   usu-S1         med    5.25 máx    7.50 med    4.50 máx    7.50 med    4.50 máx    7.50
+lentos           172.20.1.11    med    0.00 máx    0.00 med    0.00 máx    1.00 med    0.00 máx    0.00
+lentos           172.20.1.12    med    0.00 máx    0.00 med    0.00 máx    6.00 med    0.00 máx    0.00
+lentos           172.20.1.66                           med    0.00 máx  313.00 med    0.00 máx    0.00
+lentos           172.20.100.5   med    0.00 máx    0.00 med    0.00 máx   32.00 med    0.00 máx    0.00
+lentos           172.20.2.11    med    0.00 máx    0.00 med    0.00 máx    5.00 med    0.00 máx    1.00
+lentos           172.20.2.12    med    0.00 máx    1.00 med    0.00 máx    6.00 med    0.00 máx    1.00
+bloqueado        172.20.1.11    med    0.00 máx    0.00 med    0.00 máx    0.00 med    0.00 máx    0.00
+bloqueado        172.20.1.12    med    0.00 máx    0.00 med    0.00 máx    0.00 med    0.00 máx    0.00
+bloqueado        172.20.1.66                           med    1.00 máx    1.00 med    1.00 máx    1.00
+bloqueado        172.20.100.5   med    0.00 máx    0.00 med    0.00 máx    0.00 med    0.00 máx    0.00
+bloqueado        172.20.2.11    med    0.00 máx    0.00 med    0.00 máx    0.00 med    0.00 máx    0.00
+bloqueado        172.20.2.12    med    0.00 máx    0.00 med    0.00 máx    0.00 med    0.00 máx    0.00
+
+marcas: {'inicio': '+0s', 'ataque_ini': '+61s', 'ataque_fin': '+302s', 'fin': '+453s'}
+eventos del detector:
+  + -20.7s desde el inicio del ataque  {"t": 1796088424.846, "hora": "20:27:04", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 13}
+  +  29.5s desde el inicio del ataque  {"t": 1796088475.06, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.1.66", "lentos": 313, "vivos": 406}
+  +  29.5s desde el inicio del ataque  {"t": 1796088475.084, "hora": "20:27:55", "evento": "bloqueo", "origen": "172.20.1.66", "lentos": 313, "vivos": 406, "http": 201}
+  +  29.5s desde el inicio del ataque  {"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 1, "vivos": 4}
+  +  29.5s desde el inicio del ataque  {"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 4, "vivos": 9}
+  +  29.5s desde el inicio del ataque  {"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.100.5", "lentos": 5, "vivos": 23}
+  +  29.5s desde el inicio del ataque  {"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 1, "vivos": 2}
+CSV: /home/ubuntu/experimentos/E4b.csv (91 filas)
++ echo 'conexiones TCP en web-1:80 -> /tmp/E4b_ss.csv'
+conexiones TCP en web-1:80 -> /tmp/E4b_ss.csv

@@ -1,0 +1,50 @@
++ nms 'curl -s -u onos:rocks -X DELETE http://132.1.2.1:8181/onos/v1/acl/rules'
++ nms 'sudo sed -i '\''s/^MODO=.*/MODO=observar/'\'' /etc/default/detector && sudo systemctl restart detector'
++ en atk-N pkill slowhttptest
++ sleep 40
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py marca E1 inicio'
+20:04:24 E1 inicio
++ '[' 0 -gt 0 ']'
++ sleep 180
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py marca E1 fin'
+20:07:25 E1 fin
++ nms 'python3 /home/ubuntu/nms/experimentos/experimento.py resumen E1'
+
+=== E1  (20:04:24 → 20:07:25, 181 s) ===
+serie            etiqueta                        antes
+workers_ocupados web-1          med    1.00 máx    7.00
+workers_ocupados web-2          med    1.00 máx    1.00
+workers_leyendo  web-1          med    0.00 máx    1.00
+workers_leyendo  web-2          med    0.00 máx    0.00
+kbit_servidos    web-1          med    4.96 máx 8197.44
+kbit_servidos    web-2          med    4.80 máx    6.40
+disponible_dc    web-1          med    1.00 máx    1.00
+disponible_dc    web-2          med    1.00 máx    1.00
+t_respuesta      lento-S        med    1.59 máx    4.77
+t_respuesta      usu-N1         med    0.10 máx    0.12
+t_respuesta      usu-N2         med    0.09 máx    0.11
+t_respuesta      usu-S1         med    0.22 máx    3.60
+fallos_15s       lento-S        med    0.00 máx    0.00
+fallos_15s       usu-N1         med    0.00 máx    0.00
+fallos_15s       usu-N2         med    0.00 máx    0.00
+fallos_15s       usu-S1         med    0.00 máx    0.00
+peticiones_15s   lento-S        med    4.50 máx    7.50
+peticiones_15s   usu-N1         med    6.00 máx    7.50
+peticiones_15s   usu-N2         med    6.00 máx    9.00
+peticiones_15s   usu-S1         med    4.50 máx    9.00
+lentos           172.20.1.11    med    0.00 máx    1.00
+lentos           172.20.1.12    med    0.00 máx    1.00
+lentos           172.20.100.5   med    0.00 máx    0.00
+lentos           172.20.2.11    med    0.00 máx    1.00
+lentos           172.20.2.12    med    0.50 máx    3.00
+bloqueado        172.20.1.11    med    0.00 máx    0.00
+bloqueado        172.20.1.12    med    0.00 máx    0.00
+bloqueado        172.20.100.5   med    0.00 máx    0.00
+bloqueado        172.20.2.11    med    0.00 máx    0.00
+bloqueado        172.20.2.12    med    0.00 máx    0.00
+
+marcas: {'inicio': '+0s', 'fin': '+181s'}
+eventos del detector:
+  +  20.8s desde el inicio del ataque  {"t": 1796087085.187, "hora": "20:04:45", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 1, "vivos": 16}
+  + 125.9s desde el inicio del ataque  {"t": 1796087190.294, "hora": "20:06:30", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 1, "vivos": 12}
+CSV: /home/ubuntu/experimentos/E1.csv (37 filas)

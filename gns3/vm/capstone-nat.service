@@ -1,0 +1,12 @@
+[Unit]
+Description=NAT del plano de gestion del Capstone (br-mgmt)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/capstone-nat.sh
+
+[Install]
+WantedBy=multi-user.target

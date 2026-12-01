@@ -1,0 +1,12 @@
+[Unit]
+Description=Capstone: publica %i en la IP de la VPN (IP_VPN)
+After=wg-quick@wg0.service
+Requires=wg-quick@wg0.service
+
+[Service]
+EnvironmentFile=/etc/capstone-gui/%i
+ExecStart=/usr/bin/socat TCP-LISTEN:${PUERTO},bind=${IP_VPN},reuseaddr,fork TCP:${DESTINO}
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

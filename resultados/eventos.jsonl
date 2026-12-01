@@ -1,0 +1,41 @@
+{"t": 1796086708.728, "hora": "19:58:28", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 40, "modo": "observar", "blanca": []}
+{"t": 1796086708.832, "hora": "19:58:28", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 9, "vivos": 14}
+{"t": 1796086708.832, "hora": "19:58:28", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 19, "vivos": 28}
+{"t": 1796086708.833, "hora": "19:58:28", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 8, "vivos": 10}
+{"t": 1796086708.833, "hora": "19:58:28", "evento": "sospecha", "origen": "172.20.100.5", "lentos": 2, "vivos": 17}
+{"t": 1796086708.833, "hora": "19:58:28", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 11, "vivos": 22}
+{"t": 1796086754.957, "hora": "19:59:14", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 40, "modo": "observar", "blanca": []}
+{"t": 1796086810.097, "hora": "20:00:10", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 21}
+{"t": 1796086830.108, "hora": "20:00:30", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 1, "vivos": 17}
+{"t": 1796086935.236, "hora": "20:02:15", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 1, "vivos": 8}
+{"t": 1796086960.228, "hora": "20:02:40", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 1, "vivos": 10}
+{"t": 1796086992.698, "hora": "20:03:12", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 40, "modo": "observar", "blanca": []}
+{"t": 1796087017.797, "hora": "20:03:37", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 17}
+{"t": 1796087025.058, "hora": "20:03:45", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 40, "modo": "observar", "blanca": []}
+{"t": 1796087040.196, "hora": "20:04:00", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 1, "vivos": 7}
+{"t": 1796087040.197, "hora": "20:04:00", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 16}
+{"t": 1796087085.187, "hora": "20:04:45", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 1, "vivos": 16}
+{"t": 1796087190.294, "hora": "20:06:30", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 1, "vivos": 12}
+{"t": 1796087263.817, "hora": "20:07:43", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 40, "modo": "observar", "blanca": []}
+{"t": 1796087273.963, "hora": "20:07:53", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 16}
+{"t": 1796087313.94, "hora": "20:08:33", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 1, "vivos": 11}
+{"t": 1796087353.975, "hora": "20:09:13", "evento": "sospecha", "origen": "172.20.100.5", "lentos": 1, "vivos": 20}
+{"t": 1796087394.19, "hora": "20:09:54", "evento": "sospecha", "origen": "172.20.1.66", "lentos": 332, "vivos": 406}
+{"t": 1796087394.19, "hora": "20:09:54", "evento": "detectado_sin_bloqueo", "origen": "172.20.1.66", "lentos": 332, "vivos": 406}
+{"t": 1796087394.19, "hora": "20:09:54", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 7, "vivos": 11}
+{"t": 1796087394.191, "hora": "20:09:54", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 4, "vivos": 5}
+{"t": 1796087796.257, "hora": "20:16:36", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 40, "modo": "bloquear", "blanca": []}
+{"t": 1796087836.382, "hora": "20:17:16", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 23}
+{"t": 1796087836.382, "hora": "20:17:16", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 1, "vivos": 6}
+{"t": 1796087926.632, "hora": "20:18:46", "evento": "sospecha", "origen": "172.20.1.66", "lentos": 334, "vivos": 406}
+{"t": 1796087926.663, "hora": "20:18:46", "evento": "bloqueo", "origen": "172.20.1.66", "lentos": 334, "vivos": 406, "http": 201}
+{"t": 1796087926.663, "hora": "20:18:46", "evento": "sospecha", "origen": "172.20.100.5", "lentos": 4, "vivos": 24}
+{"t": 1796087926.663, "hora": "20:18:46", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 2, "vivos": 4}
+{"t": 1796088344.681, "hora": "20:25:44", "evento": "inicio", "T": 5.0, "VIVO": 25.0, "D": 20.0, "R": 50.0, "RESP": 2000, "N": 80, "modo": "bloquear", "blanca": []}
+{"t": 1796088424.846, "hora": "20:27:04", "evento": "sospecha", "origen": "172.20.2.12", "lentos": 1, "vivos": 13}
+{"t": 1796088475.06, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.1.66", "lentos": 313, "vivos": 406}
+{"t": 1796088475.084, "hora": "20:27:55", "evento": "bloqueo", "origen": "172.20.1.66", "lentos": 313, "vivos": 406, "http": 201}
+{"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.2.11", "lentos": 1, "vivos": 4}
+{"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.1.12", "lentos": 4, "vivos": 9}
+{"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.100.5", "lentos": 5, "vivos": 23}
+{"t": 1796088475.084, "hora": "20:27:55", "evento": "sospecha", "origen": "172.20.1.11", "lentos": 1, "vivos": 2}

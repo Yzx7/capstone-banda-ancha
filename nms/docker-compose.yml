@@ -1,0 +1,48 @@
+# NMS del Capstone (132.1.2.5 gestión · 172.20.100.5 datos).
+# El exportador de Apache y el detector corren como servicios systemd del host
+# (detector/apache_status.py, detector/detector.py).
+# Todo en network_mode: host para usar las rutas del NMS (172.20.0.0/16 vía PE-DC).
+#   docker compose up -d
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.2
+    network_mode: host
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-datos:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d",
+              "--web.enable-lifecycle"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    network_mode: host
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: capstone
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/capstone.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - graf-datos:/var/lib/grafana
+    restart: unless-stopped
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    network_mode: host
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    restart: unless-stopped
+
+  snmp-exporter:
+    image: prom/snmp-exporter:v0.26.0
+    network_mode: host
+    volumes:
+      - ./snmp/auth.yml:/etc/snmp_exporter/auth.yml:ro
+    command: ["--config.file=/etc/snmp_exporter/snmp.yml", "--config.file=/etc/snmp_exporter/auth.yml"]
+    restart: unless-stopped
+
+volumes:
+  prom-datos:
+  graf-datos:

@@ -1,0 +1,11 @@
+# Credenciales SNMPv3 de los routers del núcleo (authPriv: SHA + AES-128).
+# snmp_exporter las combina con los módulos de su snmp.yml por defecto (if_mib).
+auths:
+  capstone_v3:
+    version: 3
+    security_level: authPriv
+    username: nms
+    password: Capstone2026!
+    auth_protocol: SHA
+    priv_protocol: AES
+    priv_password: Capstone2026!

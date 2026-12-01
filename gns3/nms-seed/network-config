@@ -1,0 +1,15 @@
+version: 2
+ethernets:
+  ens3:   # eth0 en GNS3 -> S-MGMT (gestion, salida a Internet por br-mgmt)
+    addresses: [132.1.2.5/24]
+    routes:
+      - to: default
+        via: 132.1.2.254
+    nameservers:
+      addresses: [1.1.1.1, 8.8.8.8]
+  ens4:   # eth1 en GNS3 -> dc-1 (plano de datos, dentro del DC)
+    optional: true
+    addresses: [172.20.100.5/24]
+    routes:
+      - to: 172.20.0.0/16
+        via: 172.20.100.1

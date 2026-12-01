@@ -1,0 +1,5 @@
+#!/bin/sh
+# en NODO comando...   ->  ejecuta el comando dentro del contenedor GNS3 de ese nodo
+c=$(docker ps --format "{{.Names}}" | grep "^GNS3\.$1\." | head -1)
+[ -n "$c" ] || { echo "no hay contenedor para $1" >&2; exit 1; }
+shift; exec docker exec "$c" "$@"

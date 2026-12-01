@@ -1,0 +1,14 @@
+{"t": 1796087064.3921306, "exp": "E1", "evento": "inicio"}
+{"t": 1796087245.502188, "exp": "E1", "evento": "fin"}
+{"t": 1796087303.205312, "exp": "E2", "evento": "inicio"}
+{"t": 1796087364.153096, "exp": "E2", "evento": "ataque_ini"}
+{"t": 1796087605.6523752, "exp": "E2", "evento": "ataque_fin"}
+{"t": 1796087756.7049527, "exp": "E2", "evento": "fin"}
+{"t": 1796087836.176747, "exp": "E4", "evento": "inicio"}
+{"t": 1796087897.1657913, "exp": "E4", "evento": "ataque_ini"}
+{"t": 1796088138.383764, "exp": "E4", "evento": "ataque_fin"}
+{"t": 1796088289.4504, "exp": "E4", "evento": "fin"}
+{"t": 1796088384.645469, "exp": "E4b", "evento": "inicio"}
+{"t": 1796088445.5807674, "exp": "E4b", "evento": "ataque_ini"}
+{"t": 1796088686.8726265, "exp": "E4b", "evento": "ataque_fin"}
+{"t": 1796088837.9295018, "exp": "E4b", "evento": "fin"}

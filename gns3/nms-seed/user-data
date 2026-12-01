@@ -1,0 +1,30 @@
+#cloud-config
+# NMS del Capstone: Ubuntu Server 22.04 + Docker compose (Prometheus, Grafana,
+# exportadores, snmptrapd y detector.py). Usuario ubuntu / ubuntu.
+hostname: nms
+timezone: America/Lima
+ssh_pwauth: true
+chpasswd:
+  expire: false
+  users:
+    - {name: ubuntu, password: ubuntu, type: text}
+ssh_authorized_keys:   # GNS3 VM y PC de Gerson (ssh -J gns3-capstone ubuntu@132.1.2.5)
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP990q8WTQjipMqEWlOjclRD6NP8dTqiHxBL+LfIIUlT gns3@gns3-capstone
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILMi4opkRCBUzKAgMcg4NW9COb+Vc06g6m4NJeqvMQ5f pc-windows
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - snmp
+  - snmptrapd
+  - python3-requests
+  - python3-prometheus-client
+  - curl
+  - jq
+  - iputils-ping
+  - traceroute
+  - tcpdump
+runcmd:
+  - usermod -aG docker ubuntu
+  - systemctl enable --now docker
+final_message: "NMS listo tras $UPTIME s"

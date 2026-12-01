@@ -1,0 +1,50 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs: [{targets: ["localhost:9090"]}]
+
+  # Servicio visto desde el servidor: workers ocupados, conexiones, caudal
+  - job_name: apache        # apache_status.py: una métrica por servidor (etiqueta servidor)
+    static_configs: [{targets: ["localhost:9117"]}]
+
+  # Servicio visto desde dentro del DC: ¿responde la portada en < 5 s?
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params: {module: [http_2xx]}
+    static_configs:
+      - {targets: ["http://172.20.100.10/"], labels: {servidor: web-1}}
+      - {targets: ["http://172.20.100.11/"], labels: {servidor: web-2}}
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [__param_target], target_label: instance}
+      - {target_label: __address__, replacement: "localhost:9115"}
+
+  # Servicio visto por los abonados (rol usuario/lento de capstone-host)
+  - job_name: usuarios
+    static_configs:
+      - {targets: ["172.20.1.11:9200"], labels: {usuario: usu-N1, zona: norte}}
+      - {targets: ["172.20.1.12:9200"], labels: {usuario: usu-N2, zona: norte}}
+      - {targets: ["172.20.2.11:9200"], labels: {usuario: usu-S1, zona: sur}}
+      - {targets: ["172.20.2.12:9200"], labels: {usuario: lento-S, zona: sur}}
+
+  # Detector de DoS lento (flujos OpenFlow de ONOS)
+  - job_name: detector
+    static_configs: [{targets: ["localhost:9101"]}]
+
+  # Núcleo IP/MPLS por SNMPv3 (authPriv) a la interfaz de gestión de cada router
+  - job_name: snmp-nucleo
+    scrape_interval: 15s
+    metrics_path: /snmp
+    params: {module: [if_mib], auth: [capstone_v3]}
+    static_configs:
+      - {targets: ["132.1.2.21"], labels: {router: PE-Norte}}
+      - {targets: ["132.1.2.22"], labels: {router: P1}}
+      - {targets: ["132.1.2.23"], labels: {router: PE-DC}}
+      - {targets: ["132.1.2.24"], labels: {router: PE-Sur}}
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [__param_target], target_label: instance}
+      - {target_label: __address__, replacement: "localhost:9116"}
