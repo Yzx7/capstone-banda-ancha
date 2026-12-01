@@ -23,6 +23,8 @@ import time
 
 import requests
 
+sys.stdout.reconfigure(encoding="utf-8")
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 import entorno  # noqa: E402
 
@@ -421,7 +423,7 @@ def apagar():
                                 f"i{n['properties']['dynamips_id']}_startup-config.cfg").text
         falta = lineas(guardado) - lineas(run)
         sobra = lineas(run) - lineas(guardado)
-        print(f"  {nombre}: startup vs running → faltan {len(falta)}, sobran {len(sobra)}")
+        print(f"  {nombre}: startup vs running: faltan {len(falta)}, sobran {len(sobra)}")
         if falta or sobra:
             distintos.append((nombre, sorted(falta)[:10], sorted(sobra)[:10]))
     if distintos:
