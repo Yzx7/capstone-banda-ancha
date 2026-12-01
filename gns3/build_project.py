@@ -2,10 +2,15 @@
 """Construye el proyecto GNS3 «Capstone-Hibrida» (Capa 1: núcleo IP + SDN + zona Sur base).
 
     python build_project.py crear      # borra si existe y crea nodos, enlaces, configs y zonas
-    python build_project.py arrancar   # arranca todo (routers y switches primero)
+    python build_project.py arrancar   # abre el proyecto, arranca todo y reaplica sdn() a ONOS
     python build_project.py sdn        # configura los 3 OVS contra ONOS y el fwd de ONOS
     python build_project.py estado     # lista nodos, estado y consola
     python build_project.py capa2      # MPLS LDP + RSVP-TE + SNMPv3 en caliente + startup-config
+    python build_project.py apagar     # verifica startup = running, apaga el NMS y cierra el proyecto
+
+Qué persiste al apagar: startup-config de los routers (archivo del proyecto), conf.db de los
+OVS (volumen del proyecto), disco del NMS. Qué NO: el estado de ONOS (sin volumen) → lo
+reaplica `arrancar`; cambios en caliente en los hosts (p. ej. Timeout de Apache).
 
 Corre desde la PC contra el servidor GNS3 remoto; los pasos dentro de contenedores
 van por `ssh gns3-capstone docker exec ...`.
@@ -345,6 +350,7 @@ def crear():
 
 def arrancar():
     pid = proyecto()
+    requests.post(f"{API}/projects/{pid}/open", timeout=300)   # no falla si ya estaba abierto
     ns = nodos(pid)
     orden = ["S-MGMT", "Cloud-MGMT", "ONOS", "PE-Norte", "P1", "PE-DC", "PE-Sur", "sw-Sur",
              "acc-N", "dc-1", "dc-2", "NMS"]
@@ -352,6 +358,19 @@ def arrancar():
     for n in orden:
         j(requests.post(f"{API}/projects/{pid}/nodes/{ns[n]['node_id']}/start"))
         print("  start", n)
+    # ONOS no tiene volumen: GNS3 recrea su contenedor al reabrir el proyecto y se pierde
+    # la configuración de fwd. Se espera a que fwd esté activo y se reaplica sdn().
+    print("  esperando a ONOS (fwd ACTIVE)...", end="", flush=True)
+    for _ in range(60):
+        if '"ACTIVE"' in ssh(f"curl -s -m 5 -u onos:rocks http://{ONOS}:8181/onos/v1/applications/"
+                             "org.onosproject.fwd"):
+            print(" listo")
+            time.sleep(10)
+            sdn()
+            return
+        print(".", end="", flush=True)
+        time.sleep(10)
+    print("\n  ONOS no respondió en 10 min: correr luego  build_project.py sdn")
 
 
 def sdn():
@@ -369,7 +388,7 @@ def sdn():
     print("fwd", ssh("curl -s -u onos:rocks -X POST -H 'Content-Type: application/json' "
                      f"-d '{json.dumps(cfg)}' "
                      f"http://{ONOS}:8181/onos/v1/configuration/org.onosproject.fwd.ReactiveForwarding "
-                     "-w 'HTTP %{http_code}'"))
+                     "-w 'HTTP %{http_code}\n'"))
 
 
 def estado():
@@ -378,5 +397,49 @@ def estado():
         print(f"{n['name']:11} {n['node_type']:16} {n['status']:8} consola {n.get('console')}")
 
 
+def apagar():
+    """Apagado ordenado antes de apagar la GNS3 VM: verifica que el startup-config de cada
+    router coincida con su running-config, apaga el NMS desde adentro (no a la fuerza),
+    detiene los nodos y cierra el proyecto."""
+    pid = proyecto()
+    ns = nodos(pid)
+    distintos = []
+    ignorar = ("!", "Building", "Current configuration", "end", "ntp clock", "Last config")
+
+    def lineas(t):
+        return {l.rstrip() for l in t.splitlines()
+                if l.strip() and not l.startswith(ignorar) and "#" not in l}
+
+    for nombre in ROUTERS:
+        n = ns[nombre]
+        if n["status"] != "started":
+            continue
+        run = ssh(f"consola {n['console']} 'enable' 'terminal length 0' "
+                  "'show running-config' --espera 3")
+        # el archivo que GNS3 carga al arrancar el router
+        guardado = requests.get(f"{API}/projects/{pid}/nodes/{n['node_id']}/files/configs/"
+                                f"i{n['properties']['dynamips_id']}_startup-config.cfg").text
+        falta = lineas(guardado) - lineas(run)
+        sobra = lineas(run) - lineas(guardado)
+        print(f"  {nombre}: startup vs running → faltan {len(falta)}, sobran {len(sobra)}")
+        if falta or sobra:
+            distintos.append((nombre, sorted(falta)[:10], sorted(sobra)[:10]))
+    if distintos:
+        for d in distintos:
+            print("   ", d)
+        sys.exit("hay cambios en caliente que no están en el startup-config: pasarlos a "
+                 "config_router() (o volver a correr capa2) antes de apagar")
+    if ns["NMS"]["status"] == "started":
+        ssh("nms 'sudo poweroff'")
+        for _ in range(36):
+            if nodos(pid)["NMS"]["status"] != "started":
+                break
+            time.sleep(5)
+    requests.post(f"{API}/projects/{pid}/nodes/stop", timeout=300)
+    j(requests.post(f"{API}/projects/{pid}/close", timeout=120))
+    print("  nodos detenidos y proyecto cerrado: ya se puede apagar la GNS3 VM")
+
+
 if __name__ == "__main__":
-    {"crear": crear, "arrancar": arrancar, "sdn": sdn, "estado": estado, "capa2": capa2}[sys.argv[1]]()
+    {"crear": crear, "arrancar": arrancar, "sdn": sdn, "estado": estado, "capa2": capa2,
+     "apagar": apagar}[sys.argv[1]]()

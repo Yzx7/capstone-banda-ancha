@@ -14,6 +14,6 @@ ssh gns3-capstone "$NMS 'set -e; cd ~/nms
   sudo systemctl enable --now apache-status
   sudo cp snmp/snmptrapd.conf /etc/snmp/snmptrapd.conf && sudo mkdir -p /etc/systemd/system/snmptrapd.service.d
   sudo cp snmp/snmptrapd-override.conf /etc/systemd/system/snmptrapd.service.d/override.conf
-  sudo systemctl disable --now snmptrapd.socket 2>/dev/null; sudo systemctl daemon-reload && sudo systemctl enable snmptrapd && sudo systemctl restart snmptrapd
+  sudo systemctl disable --now snmptrapd.socket 2>/dev/null; sudo systemctl daemon-reload && sudo systemctl add-wants multi-user.target snmptrapd.service && sudo systemctl restart snmptrapd  # la unidad de Ubuntu es «static»: enable no la arranca al boot
   docker compose pull -q && docker compose up -d --remove-orphans
   docker compose restart prometheus  # el bind mount de un archivo no ve el reemplazo hecho por tar'"
