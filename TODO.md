@@ -67,7 +67,7 @@ Guía de instalación paso a paso en [`informe_instalacion/`](informe_instalacio
 
 ## Fase 3 — Entregables finales (5–9 dic)
 
-- [ ] Informe final en Word (estilo guía del docente)
+- [~] Informe final en Word: **borrador completo** (15 págs.) en `informe_final/informe.md` → `python informe_final/build_informe.py` → `privado/entregables/informe_final/` (.docx + .pdf). Falta revisarlo con el grupo y confirmar con el profe la estructura
 - [ ] Deck HTML + `resumen.md` + `guion.md`
 - [ ] Guion de demo y **ensayo cronometrado** con el entorno recién arrancado
 - [ ] Grabar video de la demo completa como **plan B**
@@ -92,6 +92,7 @@ Guía de instalación paso a paso en [`informe_instalacion/`](informe_instalacio
 
 ## 📈 Bitácora
 
+- 2026-12-03 — Capa 3 subida al repo (`02f345c`). **Borrador del informe final** en `informe_final/` (mismo pipeline que el avance: `avance_01/build_informe.py` ahora acepta `INFORME_TITULO`/`INFORME_PORTADA`/`INFORME_OUT`): resumen, intro + tabla de requisitos del sílabo, marco teórico, diseño, implementación, resultados E1–E5 / T1-T2-S1 / A0–A4 con cálculos resueltos, discusión, conclusiones y trabajo futuro; 11 figuras, 9 tablas, APA. 15 págs. `apagar` ya no confunde el eco del prompt (`R>enable`) con config en caliente. **VM apagada** (proyecto cerrado limpio, `qm shutdown 110`).
 - 2026-12-02 — **Capa 3 terminada.** `build_project.py capa3` endurece el sw-Sur (VLAN 10/99/999, DAI con ACL estática, raíz STP 4096, BPDU Guard + Root Guard, port-security sticky restrict, LLDP solo en el uplink, SNMPv3 `…0105`). Auditoría con `auditoria_l2.py` y el nuevo `ataque-l2` (Scapy): **línea base 5/5 vulnerables → endurecido 5/5 frenados**, también tras reiniciar el switch. **Hallazgo A0:** de fábrica el sw-Sur tenía todo en la VLAN 1 con Gi1/0 → la LAN del Sur estaba puenteada con la gestión y atk-L2 llegaba a la API de ONOS (HTTP 200). NMS: sw-Sur en Prometheus y en snmptrapd (BPDU Guard llega como trap de syslog; IOSvL2 no trae storm-control ni traps port-security). Imagen `capstone-host:1.1` reconstruida con `ataque-l2`. Capturas 70–77, guía cap. VIII. **VM encendida.**
 - 2026-12-01 — **Persistencia probada con un ciclo completo** (apagado ordenado → cierre del proyecto → reinicio de la GNS3 VM → `arrancar`): routers con startup = running (0 diferencias), OSPF/LDP/Tunnel0-1 por P1, 3 OVS en ONOS con fwd por conexión, NMS con 13 targets `up`, detector `bloquear N=80`, traps llegando, Grafana/ONOS publicados, HTTP de punta a punta OK. Arreglos: `snmptrapd` era «static» y no arrancaba al boot (`systemctl add-wants`, también en `desplegar.sh`); ONOS pierde fwd al recrearse → `arrancar` ahora abre el proyecto, espera a ONOS y reaplica `sdn()`. Nuevo `build_project.py apagar` (verifica startup = running, apaga el NMS por dentro y cierra el proyecto). web-1 volvió a `Timeout 60` (el 20 era en caliente, para E4b).
 - 2026-12-01 — Repo **https://github.com/Yzx7/capstone-banda-ancha** (privado; se hará público). Datos personales (nombres completos, códigos), notas del curso y documentos con portada en `privado/` (gitignored; los scripts leen `privado/integrantes.json` vía `tools/integrantes.py` y escriben en `privado/entregables/`). Commits con correo noreply y sin coautor. README reescrito para público. Autores en el README: Gerson y Claude.

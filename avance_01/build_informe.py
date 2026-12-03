@@ -19,10 +19,12 @@ LAB01 = '../../../SDR_Lab/LAB_01/RDS Lab01 - Grupo 5.docx'
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
 import integrantes  # noqa: E402  (datos personales en privado/, fuera del repo)
-TMP = integrantes.salida('avance_01', '_cuerpo.docx')
 OUT = os.environ.get('INFORME_OUT', integrantes.salida('avance_01', 'Avance 01 - Banda Ancha - Capstone DoS lento SDN.docx'))
-TITULO = ['Detección y mitigación automática de ataques',
-          'DoS lentos en una red SDN con ONOS']
+TMP = os.path.join(os.path.dirname(OUT), '_cuerpo.docx')
+# informe_final/build_informe.py reutiliza este script cambiando estas variables de entorno
+TITULO = os.environ.get('INFORME_TITULO', 'Detección y mitigación automática de ataques|'
+                        'DoS lentos en una red SDN con ONOS').split('|')
+PORTADA = os.environ.get('INFORME_PORTADA', 'Avance N°01 del Proyecto Integrador (Capstone)')
 # (nombre, código) desde privado/integrantes.json. La tabla se ordena sola por apellido.
 INTEGRANTES = integrantes.cargar(' ')
 
@@ -267,7 +269,7 @@ def set_par_text(p, text):
 for p in cover_ps:
     t = p.text
     if 'Informe N' in t:
-        set_par_text(p, 'Avance N°01 del Proyecto Integrador (Capstone)')
+        set_par_text(p, PORTADA)
     elif t.strip().startswith('Caracterización'):
         set_par_text(p, TITULO[0])
     elif t.strip().startswith('software DSP'):

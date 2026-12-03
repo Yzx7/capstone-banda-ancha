@@ -18,6 +18,7 @@ van por `ssh gns3-capstone docker exec ...`.
 """
 import os
 import json
+import re
 import subprocess
 import sys
 import time
@@ -515,7 +516,8 @@ def apagar():
 
     def lineas(t):
         return {l.rstrip() for l in t.splitlines()
-                if l.strip() and not l.startswith(ignorar) and "#" not in l}
+                if l.strip() and not l.startswith(ignorar) and "#" not in l
+                and not re.match(r"^\S+>", l)}          # eco del prompt en modo usuario
 
     for nombre in ROUTERS:
         n = ns[nombre]
