@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red de banda ancha híbrida con defensa automática ante DoS lentos — Sustentación Capstone</title>
+<style>
+  :root{
+    --paper:#f6f4ee; --paper2:#fbfaf6; --ink:#1f2328; --ink2:#54585f; --faint:#8a8d93;
+    --rule:#d8d3c7; --accent:#3a4a63; --accent-soft:#6b7a93;
+    --atk:#a8553f;         /* ataque / vulnerable / pérdida — terracota */
+    --def:#2f7e86;         /* defensa / control / bloqueo — teal */
+    --good:#4a6655;        /* servicio normal — verde apagado */
+    --serif:Georgia,"Times New Roman",'Iowan Old Style',serif;
+    --sans:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+  .deck{position:fixed;inset:0}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:8vh 8vw;opacity:0;transition:opacity .4s ease}
+  .slide.active{display:flex;opacity:1}
+
+  h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px,4.4vw,56px);line-height:1.08;letter-spacing:-.01em}
+  h2{font-family:var(--serif);font-weight:700;font-size:clamp(22px,3vw,40px);line-height:1.12;margin-bottom:.1em}
+  h2 + .rule{margin:12px 0 18px}
+  .rule{height:1px;background:var(--rule);width:100%}
+  p,li{font-size:clamp(14px,1.4vw,19px);line-height:1.5;color:var(--ink)}
+  .lead{font-size:clamp(15px,1.6vw,22px);line-height:1.45;color:var(--ink2)}
+  strong{font-weight:700;color:var(--ink)}
+  .kicker{font-family:var(--sans);font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent-soft);margin-bottom:14px;display:block}
+  .atkt{color:var(--atk);font-weight:700} .deft{color:var(--def);font-weight:700} .goodt{color:var(--good);font-weight:700}
+  code{font-family:"Cascadia Code",Consolas,monospace;font-size:.86em;background:#ece9e0;padding:1px 5px;border-radius:3px}
+
+  .grid{display:grid;gap:16px;margin-top:6px}
+  .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+  .cols{display:grid;grid-template-columns:1.5fr 1fr;gap:30px;align-items:center}
+  .cols.c11{grid-template-columns:1fr 1fr}
+
+  .panel{background:var(--paper2);border:1px solid var(--rule);border-left:3px solid var(--accent);padding:14px 18px}
+  .panel h4{font-family:var(--serif);font-size:clamp(15px,1.6vw,21px);font-weight:700;margin-bottom:.3em}
+  .panel.atk{border-left-color:var(--atk)} .panel.atk h4{color:var(--atk)}
+  .panel.def{border-left-color:var(--def)} .panel.def h4{color:var(--def)}
+  .panel.good{border-left-color:var(--good)} .panel.good h4{color:var(--good)}
+  .panel p{font-size:clamp(13px,1.25vw,16.5px)}
+  .panel small{display:block;margin-top:6px;color:var(--ink2);font-size:12.5px;font-style:italic}
+
+  table{width:100%;border-collapse:collapse;margin-top:4px;font-size:clamp(12.5px,1.25vw,17px)}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+  thead th{font-family:var(--sans);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-soft);border-bottom:2px solid var(--accent)}
+  td:first-child{font-weight:700}
+  .num{text-align:center}
+  td.atkn{color:var(--atk);font-weight:700} td.defn{color:var(--def);font-weight:700} td.goodn{color:var(--good);font-weight:700}
+  tr.sel td{background:#eaf3f3}
+  table.tight td,table.tight th{padding:6px 8px}
+  .note{margin-top:16px;font-family:var(--serif);font-style:italic;font-size:clamp(14px,1.4vw,18px);color:var(--ink2);padding-left:16px;border-left:2px solid var(--rule)}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);margin-top:8px}
+  .stats > div{padding:16px 18px;border-bottom:1px solid var(--rule)}
+  .stats > div:not(:last-child){border-right:1px solid var(--rule)}
+  .stats.s1{grid-template-columns:1fr}
+  .stats.s1 > div{border-right:none}
+  .stat-n{font-family:var(--serif);font-weight:700;font-size:clamp(26px,3.2vw,44px);line-height:1}
+  .stat-n small{font-size:.45em;font-weight:400;color:var(--ink2)}
+  .stat-l{color:var(--ink2);font-size:13px;margin-top:7px;line-height:1.4}
+
+  .r{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease;transition-delay:var(--d,0s)}
+  .slide.active .r{opacity:1;transform:none}
+  .stagger > *{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
+  .slide.active .stagger > *{opacity:1;transform:none}
+  .slide.active .stagger > *:nth-child(1){transition-delay:.05s}
+  .slide.active .stagger > *:nth-child(2){transition-delay:.16s}
+  .slide.active .stagger > *:nth-child(3){transition-delay:.27s}
+  .slide.active .stagger > *:nth-child(4){transition-delay:.38s}
+  .slide.active .stagger > *:nth-child(5){transition-delay:.49s}
+  .slide.active .stagger > *:nth-child(6){transition-delay:.60s}
+
+  .cover .pub{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-soft);margin-bottom:22px}
+  .cover h1{max-width:22ch}
+  .cover .sub{font-family:var(--serif);font-style:italic;font-size:clamp(17px,1.9vw,25px);color:var(--ink2);margin-top:14px;max-width:46ch}
+  .cover .authors{margin-top:22px;font-size:clamp(13px,1.35vw,17px);line-height:1.6}
+  .cover .meta{margin-top:24px;padding-top:16px;border-top:1px solid var(--rule);display:flex;gap:30px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}
+  .cover .meta b{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);margin-bottom:4px;font-weight:600}
+  .badge-v{display:inline-flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .badge-v span{font-size:12px;letter-spacing:.06em;padding:5px 12px;border:1px solid var(--rule);border-radius:999px}
+  .badge-v .bA{color:var(--atk);border-color:var(--atk)} .badge-v .bD{color:var(--def);border-color:var(--def)} .badge-v .bN{color:var(--accent);border-color:var(--accent)}
+
+  .quote .big{font-family:var(--serif);font-size:clamp(26px,3.4vw,44px);line-height:1.2;max-width:22ch}
+
+  .code{font-family:"Cascadia Code",Consolas,monospace;font-size:clamp(11px,1vw,14px);background:#20242b;color:#e6e9ef;border-radius:6px;padding:12px 16px;line-height:1.55;white-space:pre;overflow:hidden}
+  .code .cA{color:#e8a48f} .code .cD{color:#7fd0d8} .code .cm{color:#8a8d93}
+
+  svg .lbl{font-family:var(--sans);font-size:14px;fill:var(--ink);font-weight:700}
+  svg .site{font-family:var(--serif);font-style:italic;font-size:13px;fill:var(--ink2)}
+  svg .msg{font-family:"Cascadia Code",Consolas,monospace;font-size:13px;font-weight:700}
+  svg .dsub{font-family:var(--sans);font-size:12px;fill:var(--ink2)}
+  .hsline{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .6s ease;transition-delay:var(--d,0s)}
+  .slide.active .hsline{stroke-dashoffset:0}
+  .hsfx{opacity:0;transition:opacity .4s ease;transition-delay:var(--d,0s)}
+  .slide.active .hsfx{opacity:1}
+
+  .shot{width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;display:block}
+  .cap{font-size:12px;color:var(--faint);margin-top:5px;font-style:italic}
+
+  .steps{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 26px;margin-top:8px}
+  .step{display:flex;gap:14px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule)}
+  .step .k{font-family:"Cascadia Code",Consolas,monospace;font-weight:700;color:var(--accent);font-size:15px;min-width:28px}
+  .step p{font-size:clamp(13px,1.3vw,17px)}
+  .step p small{display:block;color:var(--ink2);font-size:.85em}
+
+  .pageno{position:fixed;bottom:22px;right:40px;font-family:var(--serif);font-size:15px;color:var(--faint);z-index:50}
+  .runhead{position:fixed;top:22px;left:40px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);z-index:50}
+  .runhead-r{position:fixed;top:22px;right:40px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);z-index:50}
+  .progress{position:fixed;bottom:0;left:0;height:2px;background:var(--accent);z-index:50;transition:width .4s ease}
+  .hint{position:fixed;bottom:20px;left:40px;font-size:12px;color:var(--faint);z-index:50;opacity:.8;animation:fade 6s ease forwards}
+  @keyframes fade{0%,75%{opacity:.8}100%{opacity:0}}
+
+  @media print{
+    body{background:#fff;overflow:visible}
+    .deck{position:static}
+    .slide{display:flex!important;opacity:1!important;position:relative;page-break-after:always;height:100vh;inset:auto;padding:7vh 7vw}
+    .r,.stagger>*{opacity:1!important;transform:none!important}
+    .hsline{stroke-dashoffset:0!important}
+    .hsfx{opacity:1!important}
+    .progress,.pageno,.runhead,.runhead-r,.hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="runhead">Redes de Banda Ancha · Sustentación del Capstone</div>
+<div class="runhead-r">UNMSM · FIEE · 2026-II</div>
+<div class="pageno" id="pageno"></div>
+<div class="hint">← →  o  espacio · F pantalla completa</div>
+
+<div class="deck" id="deck">
+
+<!-- 1 · PORTADA · Gerson -->
+<section class="slide cover active">
+  <div class="pub r" style="--d:.05s">Proyecto integrador (Capstone) · Unidad IV · Semana 16</div>
+  <h1 class="r" style="--d:.15s">Red de banda ancha híbrida MPLS + SDN con defensa automática ante DoS lentos</h1>
+  <div class="sub r" style="--d:.3s">Un ataque que el monitoreo por caudal no ve, detectado y bloqueado desde el controlador ONOS</div>
+  <div class="badge-v r" style="--d:.4s"><span class="bA">ataque · Slowloris 33 kbit/s</span><span class="bD">defensa · detector + ACL de ONOS</span><span class="bN">núcleo MPLS / RSVP-TE</span><span>demo en vivo</span></div>
+  <div class="authors r" style="--d:.5s">{{AUTORES}}</div>
+  <div class="meta r" style="--d:.6s">
+    <div><b>Curso</b>Redes de Banda Ancha</div>
+    <div><b>Docente</b>Daniel Díaz Ataucuri</div>
+    <div><b>Escuela</b>Ingeniería de Telecomunicaciones · FIEE-UNMSM</div>
+    <div><b>Ciclo</b>2026-II</div>
+  </div>
+</section>
+
+<!-- 2 · PROBLEMA · Tiaggo -->
+<section class="slide">
+  <span class="kicker r">01 · El problema</span>
+  <h2 class="r" style="--d:.05s">Un DoS que casi no gasta ancho de banda</h2>
+  <div class="rule"></div>
+  <div style="display:flex;justify-content:center">
+  <svg viewBox="0 0 900 250" width="100%" style="max-width:980px">
+    <!-- atacante -->
+    <rect x="10" y="30" width="150" height="62" rx="5" fill="#fbf1ee" stroke="#a8553f" stroke-width="2"/>
+    <text x="85" y="58" text-anchor="middle" class="lbl" style="fill:#a8553f">atk-N</text>
+    <text x="85" y="78" text-anchor="middle" class="dsub">Slowloris · 400 conexiones</text>
+    <!-- usuario -->
+    <rect x="10" y="160" width="150" height="62" rx="5" fill="#fff" stroke="#4a6655" stroke-width="2"/>
+    <text x="85" y="188" text-anchor="middle" class="lbl" style="fill:#4a6655">abonado</text>
+    <text x="85" y="208" text-anchor="middle" class="dsub">petición normal</text>
+    <!-- servidor -->
+    <rect x="560" y="18" width="330" height="214" rx="6" fill="#fbfaf6" stroke="#3a4a63" stroke-width="1.5"/>
+    <text x="725" y="44" text-anchor="middle" class="lbl">web-1 · Apache</text>
+    <text x="725" y="62" text-anchor="middle" class="site">MaxRequestWorkers = 150</text>
+    <g>
+      <rect x="585" y="80" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="643" y="80" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="701" y="80" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="759" y="80" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="817" y="80" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/>
+      <rect x="585" y="114" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="643" y="114" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="701" y="114" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="759" y="114" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="817" y="114" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/>
+      <rect x="585" y="148" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="643" y="148" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="701" y="148" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="759" y="148" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/><rect x="817" y="148" width="54" height="30" rx="3" fill="#fff" stroke="#d8d3c7"/>
+    </g>
+    <!-- se llenan con el ataque -->
+    <g fill="#a8553f">
+      <rect class="hsfx" style="--d:.9s" x="585" y="80" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:.95s" x="643" y="80" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1s" x="701" y="80" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.05s" x="759" y="80" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.1s" x="817" y="80" width="54" height="30" rx="3"/>
+      <rect class="hsfx" style="--d:1.15s" x="585" y="114" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.2s" x="643" y="114" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.25s" x="701" y="114" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.3s" x="759" y="114" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.35s" x="817" y="114" width="54" height="30" rx="3"/>
+      <rect class="hsfx" style="--d:1.4s" x="585" y="148" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.45s" x="643" y="148" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.5s" x="701" y="148" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.55s" x="759" y="148" width="54" height="30" rx="3"/><rect class="hsfx" style="--d:1.6s" x="817" y="148" width="54" height="30" rx="3"/>
+    </g>
+    <text x="725" y="200" text-anchor="middle" class="dsub hsfx" style="--d:1.7s">1 ranura = 10 workers: todos ocupados</text>
+    <text x="725" y="220" text-anchor="middle" class="dsub hsfx" style="--d:1.7s">cada uno se libera solo al vencer el Timeout</text>
+    <!-- conexiones del atacante -->
+    <line class="hsline" style="--d:.2s" pathLength="1" x1="160" y1="50" x2="575" y2="95" stroke="#a8553f" stroke-width="2"/>
+    <line class="hsline" style="--d:.3s" pathLength="1" x1="160" y1="61" x2="575" y2="129" stroke="#a8553f" stroke-width="2"/>
+    <line class="hsline" style="--d:.4s" pathLength="1" x1="160" y1="72" x2="575" y2="163" stroke="#a8553f" stroke-width="2"/>
+    <text class="msg hsfx" style="--d:.6s" x="250" y="40" fill="#a8553f">GET / … cabecera incompleta cada 10 s</text>
+    <!-- petición legítima -->
+    <line class="hsline" style="--d:1.9s" pathLength="1" x1="160" y1="191" x2="500" y2="191" stroke="#4a6655" stroke-width="2"/>
+    <g class="hsfx" style="--d:2.4s">
+      <line x1="510" y1="181" x2="530" y2="201" stroke="#a8553f" stroke-width="3"/><line x1="530" y1="181" x2="510" y2="201" stroke="#a8553f" stroke-width="3"/>
+      <text x="330" y="182" text-anchor="middle" class="msg" fill="#a8553f">caduca a los 10 s</text>
+    </g>
+  </svg>
+  </div>
+  <div class="stats stagger">
+    <div><div class="stat-n atkt"><span class="count" data-to="33">0</span> <small>kbit/s</small></div><div class="stat-l">caudal del atacante medido con los contadores de sus flujos</div></div>
+    <div><div class="stat-n">≈ <span class="count" data-to="7.8" data-dec="1">0</span><small>×</small></div><div class="stat-l">menos que el enlace de <strong>256 kbit/s</strong> del usuario lento (256 / 33)</div></div>
+    <div><div class="stat-n atkt"><span class="count" data-to="10">0</span> <small>s</small></div><div class="stat-l">todas las peticiones de los abonados caducan; por caudal, el atacante parece un abonado más</div></div>
+  </div>
+</section>
+
+<!-- 3 · ESTADO DEL ARTE · Tiaggo -->
+<section class="slide">
+  <span class="kicker r">02 · Estado del arte</span>
+  <h2 class="r" style="--d:.05s">Detectar por la forma de los flujos, no por el volumen</h2>
+  <div class="rule"></div>
+  <div class="grid g2 stagger">
+    <div class="panel">
+      <h4>Rahman et al. (2026) · IBDAP</h4>
+      <p><em>"Low-and-Slow" DDoS detection using traffic flow analysis.</em> Detectan el ataque por <strong>características de flujo</strong>: duración, tasa y tiempo entre paquetes.</p>
+      <small>Base de nuestra firma.</small>
+    </div>
+    <div class="panel">
+      <h4>Reed, Dooley y Kouadri M. (2025) · Future Internet</h4>
+      <p>Bastan <strong>modelos livianos con pocos atributos</strong>. Mismo banco que el nuestro: Apache 2.4, Ubuntu 20.04, 150 workers. Advierten que <strong>los clientes lentos legítimos</strong> dan falsos positivos.</p>
+      <small>Por eso incluimos un usuario lento a propósito (lento-S).</small>
+    </div>
+  </div>
+  <div class="panel def r" style="--d:.45s;margin-top:16px">
+    <h4>Nuestro aporte: cerrar el lazo en el controlador SDN</h4>
+    <p>ONOS ya tiene contadores por flujo de OpenFlow. Leemos esa firma por su API y, al reconocer al atacante, <strong>lo bloqueamos en su switch de borde sin intervención humana</strong>. No es otro panel de monitoreo: la red se defiende sola.</p>
+  </div>
+</section>
+
+<!-- 4 · REQUISITOS · Gerson -->
+<section class="slide">
+  <span class="kicker r">03 · Alcance</span>
+  <h2 class="r" style="--d:.05s">Lo que pide el sílabo y dónde se cumple</h2>
+  <div class="rule"></div>
+  <table class="r" style="--d:.2s">
+    <thead><tr><th>Requisito (Unidad IV)</th><th>Dónde se cumple</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>Auditada en Capa 2</td><td>Zona Sur: IOSvL2 endurecido + auditoría A0–A4</td><td class="defn">5/5 ataques frenados</td></tr>
+      <tr><td>Monitoreada con SNMP</td><td>SNMPv3 <em>authPriv</em> de 4 routers y el sw-Sur → Prometheus/Grafana + <em>traps</em></td><td class="defn">5 equipos en <code>up</code></td></tr>
+      <tr><td>Monitoreada con IDS</td><td><code>detector.py</code>: IDS por flujos de OpenFlow</td><td class="defn">detección a los 30 s, 0 falsos positivos</td></tr>
+      <tr><td>Núcleo MPLS/RSVP-TE</td><td>Anillo de 4 C7200: OSPF + LDP + túneles TE para el video</td><td class="defn">pérdida del video 48 % → 0 %</td></tr>
+      <tr><td>Gestión por controlador SDN</td><td>ONOS maneja los Open vSwitch del Norte y del centro de datos</td><td class="defn">bloqueo automático en el borde</td></tr>
+    </tbody>
+  </table>
+  <p class="note r" style="--d:.45s">El escenario de partida (ONOS + 3 OVS de la última tarea) solo cubría la última fila.</p>
+</section>
+
+<!-- 5 · TOPOLOGÍA · Gerson -->
+<section class="slide">
+  <span class="kicker r">04 · Diseño</span>
+  <h2 class="r" style="--d:.05s">Topología híbrida con gestión fuera de banda</h2>
+  <div class="rule"></div>
+  <div class="cols" style="grid-template-columns:1.75fr 1fr">
+    <div class="r" style="--d:.15s"><img class="shot" src="{{IMG:topo}}" alt="Topología final"></div>
+    <div class="stagger" style="display:flex;flex-direction:column;gap:10px">
+      <div class="panel"><h4>Núcleo MPLS + RSVP-TE</h4><p>4 C7200 en anillo: OSPF, LDP y túneles TE para el video.</p></div>
+      <div class="panel def"><h4>Norte y centro de datos SDN</h4><p>Open vSwitch con ONOS 2.7.0, OpenFlow 1.3. Aquí vive la defensa.</p></div>
+      <div class="panel"><h4>Zona Sur L2 legada</h4><p>IOSvL2 endurecido y auditado; usuario lento y atacante L2.</p></div>
+      <div class="panel def"><h4>Gestión fuera de banda</h4><p>OpenFlow y SNMP por su propio switch (132.1.2.0/24): el ataque no corta al controlador.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · GNS3 · Gerson -->
+<section class="slide">
+  <span class="kicker r">05 · Implementación</span>
+  <h2 class="r" style="--d:.05s">Implementado en GNS3, todo por scripts</h2>
+  <div class="rule"></div>
+  <div class="cols" style="grid-template-columns:1.9fr 1fr">
+    <div class="r" style="--d:.15s"><img class="shot" src="{{IMG:gns3}}" alt="Proyecto Capstone-Hibrida en GNS3"><div class="cap">Proyecto <code>Capstone-Hibrida</code> al cerrar la Capa 3: costos OSPF, túneles, tramo de 2 Mbit/s y controles del sw-Sur.</div></div>
+    <div>
+      <div class="stats s1 stagger">
+        <div><div class="stat-n"><span class="count" data-to="22">0</span> <small>nodos · 31 enlaces</small></div><div class="stat-l">GNS3 VM 2.2.58.1 · 8 vCPU · 18 GB, en Proxmox por VPN</div></div>
+        <div><div class="stat-n deft">1 <small>flujo por conexión TCP</small></div><div class="stat-l">ONOS <code>fwd</code> con <code>matchIpv4Address</code> + <code>matchTcpUdpPorts</code> (por defecto: uno por par de MAC)</div></div>
+      </div>
+      <p class="note r" style="--d:.5s">Construido por capas (0 base · 1 SDN + DoS · 2 MPLS + SNMP · 3 L2), cada una verificada antes de la siguiente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · DETECTOR · Gerson -->
+<section class="slide">
+  <span class="kicker r">06 · Aporte</span>
+  <h2 class="r" style="--d:.05s">El detector: un lazo cerrado con ONOS</h2>
+  <div class="rule"></div>
+  <div style="display:flex;justify-content:center">
+  <svg viewBox="0 0 900 330" width="100%" style="max-width:1000px">
+    <!-- detector -->
+    <rect x="10" y="20" width="300" height="290" rx="6" fill="#fbfaf6" stroke="#3a4a63" stroke-width="1.5"/>
+    <text x="30" y="46" class="lbl">detector.py · NMS</text>
+    <text x="30" y="64" class="site">cada T = 5 s</text>
+    <g class="hsfx" style="--d:1.1s">
+      <text x="30" y="104" class="lbl" style="fill:#2f7e86">firma low-and-slow</text>
+      <text x="30" y="128" class="dsub">① viva: creció en los últimos 25 s</text>
+      <text x="30" y="150" class="dsub">② vieja: sigue enviando con edad &gt; D = 20 s</text>
+      <text x="30" y="172" class="dsub">③ vacía: &lt; 50 B/s y &lt; 2000 B de respuesta</text>
+      <text x="30" y="204" class="lbl">origen con ≥ N = 80</text>
+      <text x="30" y="222" class="lbl">conexiones así → bloquear</text>
+    </g>
+    <text x="30" y="268" class="dsub hsfx" style="--d:2.6s">cada decisión → JSON + Prometheus</text>
+    <text x="30" y="288" class="dsub hsfx" style="--d:2.6s">desbloqueo: un solo DELETE</text>
+    <!-- ONOS -->
+    <rect x="560" y="20" width="200" height="70" rx="6" fill="#eaf3f3" stroke="#2f7e86" stroke-width="2"/>
+    <text x="660" y="50" text-anchor="middle" class="lbl">ONOS 2.7.0</text>
+    <text x="660" y="70" text-anchor="middle" class="dsub">132.1.2.1 · apps fwd + acl</text>
+    <!-- GET -->
+    <line class="hsline" style="--d:.2s" pathLength="1" x1="310" y1="40" x2="552" y2="40" stroke="#3a4a63" stroke-width="2"/>
+    <polygon class="hsfx" style="--d:.75s" points="560,40 548,34 548,46" fill="#3a4a63"/>
+    <text class="msg hsfx" style="--d:.45s" x="432" y="33" text-anchor="middle" fill="#3a4a63">GET /onos/v1/flows</text>
+    <line class="hsline" style="--d:.6s" pathLength="1" x1="560" y1="70" x2="318" y2="70" stroke="#3a4a63" stroke-width="2"/>
+    <polygon class="hsfx" style="--d:1.1s" points="310,70 322,64 322,76" fill="#3a4a63"/>
+    <text class="msg hsfx" style="--d:.85s" x="432" y="88" text-anchor="middle" fill="#3a4a63">contadores por flujo</text>
+    <!-- POST -->
+    <line class="hsline" style="--d:1.7s" pathLength="1" x1="310" y1="215" x2="640" y2="98" stroke="#2f7e86" stroke-width="2.5"/>
+    <polygon class="hsfx" style="--d:2.2s" points="646,93 633,94 638,106" fill="#2f7e86"/>
+    <text class="msg hsfx" style="--d:1.95s" x="400" y="222" fill="#2f7e86">POST /onos/v1/acl/rules</text>
+    <text class="msg hsfx" style="--d:1.95s" x="420" y="240" fill="#2f7e86">{srcIp, action: DENY}</text>
+    <!-- acc-N -->
+    <rect x="600" y="220" width="130" height="58" rx="5" fill="#fff" stroke="#2f7e86" stroke-width="2"/>
+    <text x="665" y="245" text-anchor="middle" class="lbl">acc-N</text>
+    <text x="665" y="264" text-anchor="middle" class="dsub">OVS de borde</text>
+    <line class="hsline" style="--d:2.2s" pathLength="1" x1="680" y1="90" x2="672" y2="212" stroke="#2f7e86" stroke-width="2.5"/>
+    <polygon class="hsfx" style="--d:2.7s" points="672,220 666,207 678,207" fill="#2f7e86"/>
+    <text class="msg hsfx" style="--d:2.4s" x="690" y="160" fill="#2f7e86">regla de descarte</text>
+    <!-- atacante -->
+    <rect x="790" y="226" width="100" height="46" rx="5" fill="#fbf1ee" stroke="#a8553f" stroke-width="2"/>
+    <text x="840" y="254" text-anchor="middle" class="lbl" style="fill:#a8553f">atk-N</text>
+    <line x1="790" y1="249" x2="730" y2="249" stroke="#a8553f" stroke-width="2"/>
+    <g class="hsfx" style="--d:2.9s">
+      <line x1="750" y1="239" x2="770" y2="259" stroke="#2f7e86" stroke-width="3.5"/><line x1="770" y1="239" x2="750" y2="259" stroke="#2f7e86" stroke-width="3.5"/>
+      <text x="760" y="300" text-anchor="middle" class="msg" fill="#2f7e86">bloqueado en el borde</text>
+    </g>
+  </svg>
+  </div>
+  <p class="note r" style="--d:.3s">Muchas conexiones + largas + casi vacías: un cliente normal no reúne las tres. El usuario lento tiene conexiones largas, pero pocas y con respuesta.</p>
+</section>
+
+<!-- 8 · E1–E3 · Gerson -->
+<section class="slide">
+  <span class="kicker r">07 · Resultados · E1–E3</span>
+  <h2 class="r" style="--d:.05s">Impacto del ataque y tiempo de detección</h2>
+  <div class="rule"></div>
+  <div class="cols" style="grid-template-columns:1.7fr 1fr">
+    <div class="r" style="--d:.15s"><img class="shot" src="{{IMG:e2det}}" alt="Señal del detector en E2"><div class="cap">E2/E3 en modo observar: atacante (naranja) frente al máximo de los orígenes legítimos (azul).</div></div>
+    <div>
+      <div class="stats s1 stagger">
+        <div><div class="stat-n atkt">&lt; <span class="count" data-to="20">0</span> <small>s</small></div><div class="stat-l">para ocupar los <strong>150 workers</strong> (E2: 400 conexiones, una cabecera cada 10 s)</div></div>
+        <div><div class="stat-n deft"><span class="count" data-to="30">0</span> <small>s</small></div><div class="stat-l">hasta detectarlo (E3): <strong>332</strong> conexiones lentas de 406 vivas</div></div>
+        <div><div class="stat-n"><span class="count" data-to="34">0</span></div><div class="stat-l">máximo de un origen legítimo bajo ataque (sin ataque, E1: ≤ 3)</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note r" style="--d:.55s">t<sub>det</sub> ≈ D + intervalo de cabeceras = 20 s + 10 s = 30 s. Lo fija la firma, no el sondeo (T = 5 s).</p>
+</section>
+
+<!-- 9 · E4/E4b · Gerson -->
+<section class="slide">
+  <span class="kicker r">08 · Resultados · E4 y E4b</span>
+  <h2 class="r" style="--d:.05s">Bloqueo a los 29,5 s; la recuperación la fija el servidor</h2>
+  <div class="rule"></div>
+  <div class="cols" style="grid-template-columns:1.55fr 1fr">
+    <div class="r" style="--d:.15s"><img class="shot" src="{{IMG:e4}}" alt="Impacto E2, E4, E4b"><div class="cap">Arriba: peor tiempo de respuesta. Abajo: conexiones TCP en web-1. Franja gris: ataque; línea discontinua: bloqueo.</div></div>
+    <div class="stagger" style="display:flex;flex-direction:column;gap:10px">
+      <div class="panel def"><h4>Bloqueo automático</h4><p>A los <strong>29,5 s</strong>, descarte en acc-N, <strong>0 legítimos bloqueados</strong>. Conexiones en web-1: 410 → 267 → 188 → 119 → 57 → 7.</p></div>
+      <div class="panel"><h4>t<sub>rec</sub> ≈ ⌈conexiones / workers⌉ × Timeout</h4>
+        <table class="tight" style="margin-top:4px">
+          <thead><tr><th>Timeout</th><th class="num">Modelo</th><th class="num">Medido</th></tr></thead>
+          <tbody>
+            <tr><td>60 s (E4)</td><td class="num">3 × 60 = 180 s</td><td class="num">≈ 200 s</td></tr>
+            <tr><td>20 s (E4b)</td><td class="num">3 × 20 = 60 s</td><td class="num defn">≈ 92 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel good"><h4>Mediana durante el ataque</h4><p><span class="atkt">10 s</span> sin defensa → <span class="goodt">0,11 s</span> con detector + Timeout 20 s</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · E5 · Gerson -->
+<section class="slide">
+  <span class="kicker r">09 · Resultados · E5</span>
+  <h2 class="r" style="--d:.05s">Calibración de umbrales sin repetir el ataque</h2>
+  <div class="rule"></div>
+  <p class="lead r" style="--d:.1s">Los <strong>91</strong> ciclos de flujos grabados en E2, repasados por la misma función del detector con <strong>45</strong> combinaciones de N, D y T. Extracto:</p>
+  <div class="cols" style="grid-template-columns:1.45fr 1fr;align-items:start;margin-top:12px">
+    <table class="tight r" style="--d:.25s">
+      <thead><tr><th class="num">N</th><th class="num">D (s)</th><th class="num">T (s)</th><th class="num">Detección</th><th class="num">Máx. legítimo</th><th class="num">Falsos pos.</th></tr></thead>
+      <tbody>
+        <tr><td class="num">40</td><td class="num">10</td><td class="num">5</td><td class="num">30,0 s</td><td class="num">49</td><td class="num atkn">NMS</td></tr>
+        <tr><td class="num">40</td><td class="num">20</td><td class="num">5</td><td class="num">30,0 s</td><td class="num">34</td><td class="num">—</td></tr>
+        <tr><td class="num">40</td><td class="num">20</td><td class="num">30</td><td class="num">30,0 s</td><td class="num atkn">103</td><td class="num atkn">NMS</td></tr>
+        <tr><td class="num">40</td><td class="num">40</td><td class="num">5</td><td class="num">45,1 s</td><td class="num">21</td><td class="num">—</td></tr>
+        <tr class="sel"><td class="num defn">80</td><td class="num defn">20</td><td class="num defn">5</td><td class="num defn">30,0 s</td><td class="num defn">34</td><td class="num defn">—</td></tr>
+        <tr><td class="num">80</td><td class="num">20</td><td class="num">30</td><td class="num">30,0 s</td><td class="num atkn">103</td><td class="num atkn">NMS</td></tr>
+        <tr><td class="num">80</td><td class="num">40</td><td class="num">5</td><td class="num">45,1 s</td><td class="num">21</td><td class="num">—</td></tr>
+      </tbody>
+    </table>
+    <div>
+      <div class="stats s1 stagger">
+        <div><div class="stat-n deft">≈ <span class="count" data-to="2.3" data-dec="1">0</span><small>×</small></div><div class="stat-l">margen = N / máx. legítimo = 80 / 34; el atacante supera las <strong>330</strong></div></div>
+        <div><div class="stat-n goodt">≤ <span class="count" data-to="7">0</span></div><div class="stat-l">conexiones lentas del usuario lento, en todos los experimentos</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note r" style="--d:.6s">Bajo ataque los legítimos también parecen lentos (34, cerca de N = 40). Con T = 30 s el sondeo supera la ventana VIVO = 25 s: regla VIVO ≥ T + intervalo de cabeceras.</p>
+</section>
+
+<!-- 11 · NÚCLEO · Juan David -->
+<section class="slide">
+  <span class="kicker r">10 · Núcleo MPLS</span>
+  <h2 class="r" style="--d:.05s">Ingeniería de tráfico: el video no sigue al IGP</h2>
+  <div class="rule"></div>
+  <div class="cols" style="grid-template-columns:1.25fr 1fr">
+    <div style="display:flex;justify-content:center">
+    <svg viewBox="0 0 560 400" width="100%" style="max-width:600px">
+      <!-- enlaces -->
+      <line x1="140" y1="200" x2="280" y2="70" stroke="#3a4a63" stroke-width="2"/>
+      <line x1="280" y1="70" x2="420" y2="200" stroke="#3a4a63" stroke-width="2"/>
+      <line x1="140" y1="200" x2="280" y2="330" stroke="#3a4a63" stroke-width="2"/>
+      <line x1="280" y1="330" x2="420" y2="200" stroke="#a8553f" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="185" y="122" text-anchor="end" class="msg" fill="#3a4a63">10</text>
+      <text x="378" y="122" class="msg" fill="#3a4a63">10</text>
+      <text x="185" y="285" text-anchor="end" class="msg" fill="#3a4a63">5</text>
+      <text x="378" y="285" class="msg" fill="#3a4a63">5</text>
+      <text x="372" y="312" class="dsub" style="fill:#a8553f">2 Mbit/s (shaping)</text>
+      <!-- camino IGP -->
+      <path class="hsline" style="--d:.3s" pathLength="1" d="M128,218 L272,350 L432,218" fill="none" stroke="#a8553f" stroke-width="4" opacity=".55"/>
+      <text class="msg hsfx" style="--d:.8s" x="280" y="392" text-anchor="middle" fill="#a8553f">IGP: 5 + 5 = 10 → por PE-Sur</text>
+      <!-- túnel -->
+      <path class="hsline" style="--d:1.2s" pathLength="1" d="M128,182 L272,48 L432,182" fill="none" stroke="#2f7e86" stroke-width="4"/>
+      <text class="msg hsfx" style="--d:1.7s" x="280" y="20" text-anchor="middle" fill="#2f7e86">Tunnel0/1 · ruta explícita por P1 (10 + 10 = 20)</text>
+      <text class="dsub hsfx" style="--d:1.7s;fill:#2f7e86" x="280" y="38" text-anchor="middle">1,5 Mbit/s reservados con RSVP</text>
+      <!-- routers -->
+      <g>
+        <rect x="80" y="180" width="120" height="40" rx="5" fill="#fff" stroke="#3a4a63" stroke-width="1.5"/><text x="140" y="205" text-anchor="middle" class="lbl">PE-Norte</text>
+        <rect x="230" y="52" width="100" height="40" rx="5" fill="#fff" stroke="#3a4a63" stroke-width="1.5"/><text x="280" y="77" text-anchor="middle" class="lbl">P1</text>
+        <rect x="370" y="180" width="110" height="40" rx="5" fill="#fff" stroke="#3a4a63" stroke-width="1.5"/><text x="425" y="205" text-anchor="middle" class="lbl">PE-DC</text>
+        <rect x="225" y="312" width="110" height="40" rx="5" fill="#fff" stroke="#3a4a63" stroke-width="1.5"/><text x="280" y="337" text-anchor="middle" class="lbl">PE-Sur</text>
+      </g>
+      <text x="20" y="160" class="dsub">vid-N</text><text x="20" y="176" class="dsub">1 Mbit/s</text>
+      <text x="490" y="160" class="dsub">srv-video</text>
+    </svg>
+    </div>
+    <div class="stagger" style="display:flex;flex-direction:column;gap:10px">
+      <div class="panel"><h4>Base</h4><p>Anillo de la Tarea 04 con roles de operador: OSPF área 0 + MPLS con LDP en los 4 enlaces.</p></div>
+      <div class="panel atk"><h4>Conflicto forzado</h4><p>Por costos, el IGP va por PE-Sur, donde un tramo se limita a <strong>2 Mbit/s</strong>.</p></div>
+      <div class="panel def"><h4>Túnel RSVP-TE</h4><p>Solo el video entra (ruta estática /32, sin <code>autoroute</code>), con opción dinámica de respaldo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · T1/T2 · Juan David -->
+<section class="slide">
+  <span class="kicker r">11 · Resultados · T1 y T2</span>
+  <h2 class="r" style="--d:.05s">El video bajo congestión, sin y con ingeniería de tráfico</h2>
+  <div class="rule"></div>
+  <p class="lead r" style="--d:.1s">Video de 1 Mbit/s + <strong>3 Mbit/s UDP</strong> de carga por el mismo tramo. Antes: por P1 pasan 4 Mbit/s sin pérdida; el tramo estrecho entrega 1,96 Mbit/s.</p>
+  <div class="stats stagger" style="margin-top:12px">
+    <div><div class="stat-n atkt"><span class="count" data-to="48.1" data-dec="1" data-suf=" %">0</span></div><div class="stat-l">pérdida media del video <strong>sin TE</strong> (T1)</div></div>
+    <div><div class="stat-n deft"><span class="count" data-to="0" data-suf=" %">0</span></div><div class="stat-l">pérdida del video <strong>con túnel</strong> (T2), en las 3 corridas</div></div>
+    <div><div class="stat-n goodt">1,5 → 1,9 <small>Mbit/s</small></div><div class="stat-l">carga recibida por web-2: también mejora</div></div>
+  </div>
+  <table class="r" style="--d:.5s;margin-top:14px">
+    <thead><tr><th></th><th>T1 (sin TE)</th><th>T2 (con TE)</th></tr></thead>
+    <tbody>
+      <tr><td>Camino del video</td><td>PE-Sur (tramo de 2 Mbit/s)</td><td>P1 (<code>Tunnel0</code>, 1,5 Mbit/s RSVP)</td></tr>
+      <tr><td>Pérdida (3 corridas)</td><td class="atkn">50,1 % · 49,0 % · 45,3 %</td><td class="defn">0 % · 0 % · 0 %</td></tr>
+      <tr><td><em>Jitter</em></td><td>2,8–3,8 ms</td><td>2,4–4,0 ms</td></tr>
+      <tr><td>Carga recibida (de 3 Mbit/s)</td><td>1,45–1,50 Mbit/s</td><td>1,87–1,89 Mbit/s</td></tr>
+    </tbody>
+  </table>
+  <p class="note r" style="--d:.7s">(50,1 + 49,0 + 45,3) / 3 = 144,4 / 3 ≈ 48,1 %. La TE protege al tráfico elegido y además usa mejor la capacidad.</p>
+</section>
+
+<!-- 13 · S1 + SNMPv3 · Juan David -->
+<section class="slide">
+  <span class="kicker r">12 · Resultados · S1 y gestión</span>
+  <h2 class="r" style="--d:.05s">Falla bajo el túnel, avisada por SNMPv3</h2>
+  <div class="rule"></div>
+  <div class="cols" style="grid-template-columns:1.45fr 1fr">
+    <div class="r" style="--d:.15s"><img class="shot" src="{{IMG:s1}}" alt="S1: falla del enlace bajo el túnel"><div class="cap">Shutdown de Gi1/0 de PE-Norte (primer salto de <code>Tunnel0</code>): trap linkDown descifrado, túnel en la opción dinámica, pérdidas en un solo segundo.</div></div>
+    <div>
+      <div class="stats s1 stagger">
+        <div><div class="stat-n atkt"><span class="count" data-to="0.85" data-dec="2" data-suf=" %">0</span></div><div class="stat-l">44 de 5180 paquetes, todos en el mismo segundo: corte de <strong>≈ 0,5 s</strong></div></div>
+      </div>
+      <div class="panel def r" style="--d:.4s;margin-top:12px"><h4>SNMPv3 authPriv</h4><p>SHA + AES-128, ACL que solo deja al NMS, <em>engineID</em> fijo para descifrar los <em>traps</em>. <strong>5 equipos en <code>up</code></strong>.</p></div>
+      <p class="note r" style="--d:.6s">Al restaurar, <code>reoptimize</code> devuelve el túnel por P1.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · AUDITORÍA L2 · Tiaggo -->
+<section class="slide">
+  <span class="kicker r">13 · Auditoría L2 · A0–A4</span>
+  <h2 class="r" style="--d:.05s">Los mismos ataques, antes y después de endurecer</h2>
+  <div class="rule"></div>
+  <table class="tight r" style="--d:.2s;font-size:clamp(12px,1.12vw,15.5px)">
+    <thead><tr><th>#</th><th>Ataque (Scapy, desde atk-L2)</th><th>Control</th><th>De fábrica</th><th>Endurecido</th></tr></thead>
+    <tbody>
+      <tr><td>A0</td><td>Salto al plano de gestión → API de ONOS</td><td>VLAN 10 (datos) ≠ VLAN 99 (gestión)</td><td class="atkn">HTTP 200: controlador expuesto</td><td class="defn">HTTP 000</td></tr>
+      <tr><td>A1</td><td>ARP <em>spoofing</em> usu-S1 ↔ gateway</td><td>DAI + ACL ARP estática</td><td class="atkn">víctima y gateway envenenados</td><td class="defn">20/20 respuestas falsas descartadas</td></tr>
+      <tr><td>A2</td><td>BPDU de prioridad 0 (raíz falsa)</td><td>BPDU Guard + PortFast; Root Guard</td><td class="atkn">el atacante es la raíz</td><td class="defn"><em>err-disable</em>, <em>trap</em> al NMS, vuelve a los 30 s</td></tr>
+      <tr><td>A3</td><td>Inyección LLDP («CORE-FALSO»)</td><td>LLDP solo en el uplink</td><td class="atkn">aparece el vecino falso</td><td class="defn">sin vecino falso</td></tr>
+      <tr><td>A4</td><td><em>MAC flooding</em> (3000 MAC)</td><td><em>port-security</em> sticky, <em>restrict</em></td><td class="atkn">tabla de 14 a 3014</td><td class="defn">sin cambios, 3000 violaciones</td></tr>
+    </tbody>
+  </table>
+  <div class="stats stagger" style="margin-top:12px">
+    <div><div class="stat-n atkt">5/5</div><div class="stat-l">vulnerables con la configuración de fábrica</div></div>
+    <div><div class="stat-n deft">5/5</div><div class="stat-l">frenados tras endurecer, también después de reiniciar</div></div>
+    <div><div class="stat-n goodt">HTTP 200</div><div class="stat-l">usu-S1 → web-1 cruzando el núcleo: el abonado sigue con servicio</div></div>
+  </div>
+</section>
+
+<!-- 15 · HALLAZGO A0 · Tiaggo -->
+<section class="slide">
+  <span class="kicker r">14 · Hallazgo</span>
+  <h2 class="r" style="--d:.05s">A0: de fábrica, el atacante llegaba al controlador SDN</h2>
+  <div class="rule"></div>
+  <div class="cols c11">
+    <svg viewBox="0 0 420 300" width="100%" style="max-width:520px" class="r" >
+      <text x="10" y="20" class="lbl" style="fill:#a8553f">De fábrica: todo en la VLAN 1</text>
+      <rect x="10" y="40" width="400" height="120" rx="6" fill="#fbf1ee" stroke="#a8553f" stroke-dasharray="5 4"/>
+      <text x="400" y="58" text-anchor="end" class="site">un solo dominio de difusión</text>
+      <rect x="25" y="80" width="95" height="44" rx="5" fill="#fff" stroke="#a8553f" stroke-width="2"/><text x="72" y="100" text-anchor="middle" class="lbl" style="fill:#a8553f">atk-L2</text><text x="72" y="116" text-anchor="middle" class="dsub">IP 132.1.2.x</text>
+      <rect x="160" y="80" width="95" height="44" rx="5" fill="#fff" stroke="#3a4a63"/><text x="207" y="107" text-anchor="middle" class="lbl">sw-Sur</text>
+      <rect x="295" y="80" width="95" height="44" rx="5" fill="#fff" stroke="#3a4a63"/><text x="342" y="100" text-anchor="middle" class="lbl">S-MGMT</text><text x="342" y="116" text-anchor="middle" class="dsub">→ ONOS</text>
+      <line class="hsline" style="--d:.4s" pathLength="1" x1="120" y1="102" x2="160" y2="102" stroke="#a8553f" stroke-width="3"/>
+      <line class="hsline" style="--d:.6s" pathLength="1" x1="255" y1="102" x2="295" y2="102" stroke="#a8553f" stroke-width="3"/>
+      <text class="msg hsfx" style="--d:.9s" x="210" y="150" text-anchor="middle" fill="#a8553f">API de ONOS: HTTP 200</text>
+      <text x="10" y="200" class="lbl hsfx" style="--d:1.3s;fill:#2f7e86">Endurecido: VLAN 10 ≠ VLAN 99</text>
+      <g class="hsfx" style="--d:1.4s">
+        <rect x="10" y="215" width="190" height="75" rx="6" fill="#fbfaf6" stroke="#2f7e86" stroke-dasharray="5 4"/>
+        <text x="20" y="232" class="dsub">VLAN 10 · datos</text>
+        <rect x="25" y="240" width="95" height="40" rx="5" fill="#fff" stroke="#a8553f" stroke-width="2"/><text x="72" y="265" text-anchor="middle" class="lbl" style="fill:#a8553f">atk-L2</text>
+        <rect x="220" y="215" width="190" height="75" rx="6" fill="#eaf3f3" stroke="#2f7e86" stroke-dasharray="5 4"/>
+        <text x="230" y="232" class="dsub">VLAN 99 · gestión</text>
+        <rect x="295" y="240" width="95" height="40" rx="5" fill="#fff" stroke="#2f7e86"/><text x="342" y="265" text-anchor="middle" class="lbl">S-MGMT</text>
+        <line x1="120" y1="260" x2="160" y2="260" stroke="#a8553f" stroke-width="3"/>
+        <line x1="165" y1="250" x2="185" y2="270" stroke="#2f7e86" stroke-width="3.5"/><line x1="185" y1="250" x2="165" y2="270" stroke="#2f7e86" stroke-width="3.5"/>
+        <text x="300" y="207" class="msg" fill="#2f7e86">HTTP 000</text>
+      </g>
+    </svg>
+    <div class="stagger" style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel atk"><h4>No estaba en el plan</h4><p>El puerto al switch de gestión también estaba en la VLAN 1: la LAN de abonados del Sur y la gestión eran <strong>un solo dominio de difusión</strong>.</p></div>
+      <div class="panel atk"><h4>El más grave</h4><p>Llegaba <strong>por Capa 2</strong> a la API de ONOS, sin pasar por ningún router ni por la ACL <code>PROTEGE-GESTION</code>: entrega el controlador de toda la red SDN.</p></div>
+      <div class="panel def"><h4>Cierre</h4><p>Gestión en su propia VLAN (99, SVI 132.1.2.25).</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · CONCLUSIONES · Gerson / Juan David / Tiaggo -->
+<section class="slide">
+  <span class="kicker r">15 · Conclusiones</span>
+  <h2 class="r" style="--d:.05s">Una red de operador que cumple el sílabo y se defiende sola</h2>
+  <div class="rule"></div>
+  <div class="grid g3 stagger">
+    <div class="panel def"><h4>Defensa DoS por flujos</h4><p>Hay que mirar <strong>conexiones, no volumen</strong>: 33 kbit/s tumban un Apache de fábrica. Las estadísticas de ONOS bastan: bloqueo a los <strong>29,5 s</strong>, 0 falsos positivos, margen 2,3.</p><small>La recuperación la fija el servidor: ⌈conexiones / workers⌉ × Timeout.</small></div>
+    <div class="panel def"><h4>Núcleo MPLS/RSVP-TE</h4><p>El túnel protegió al video: pérdida <strong>48,1 % → 0 %</strong>. Ante una falla, corte de <strong>≈ 0,5 s</strong> avisado por un <em>trap</em> SNMPv3 cifrado.</p><small>La carga también mejora: ≈ 1,5 → ≈ 1,9 Mbit/s.</small></div>
+    <div class="panel def"><h4>Capa 2 auditada</h4><p>De fábrica, <strong>5/5</strong> ataques con efecto; el peor exponía al controlador SDN. Con VLAN, DAI, BPDU/Root Guard, LLDP y port-security: <strong>5/5 frenados</strong>.</p><small>Con evidencia en el switch y en el NMS.</small></div>
+  </div>
+  <p class="note r" style="--d:.6s">Auditada en L2 · monitoreada con SNMPv3 y un IDS por flujos · núcleo MPLS/RSVP-TE · gestionada por ONOS.</p>
+</section>
+
+<!-- 17 · LÍMITES Y TRABAJO FUTURO · Juan David -->
+<section class="slide">
+  <span class="kicker r">16 · Alcance real</span>
+  <h2 class="r" style="--d:.05s">Límites y trabajo futuro</h2>
+  <div class="rule"></div>
+  <div class="grid g2 stagger">
+    <div class="panel atk"><h4>Límites</h4>
+      <p>• Detector por IP de origen: un ataque <strong>distribuido</strong>, cada origen bajo N, no lo activa.<br>
+      • Umbrales calibrados con un solo perfil (<code>slowhttptest -H</code>); <em>Slow POST</em> y <em>Slow Read</em> tienen otra firma.<br>
+      • IOSvL2 sin <code>storm-control</code> ni <em>traps</em> de port-security (llegan como syslog).<br>
+      • Red emulada: tiempos de Dynamips ≠ equipo físico.</p></div>
+    <div class="panel def"><h4>Trabajo futuro</h4>
+      <p>• Agregar también por servidor de destino, contra ataques distribuidos.<br>
+      • IDS clásico (Suricata) con espejo de puerto en el DC, comparado con el detector por flujos.<br>
+      • Probar la defensa durante una falla del núcleo.<br>
+      • Evaluar <code>mod_reqtimeout</code> y las variantes <em>Slow POST</em> / <em>Slow Read</em>.</p></div>
+  </div>
+</section>
+
+<!-- 18 · DEMO -->
+<section class="slide quote">
+  <span class="kicker r">17 · Demostración</span>
+  <div class="big r" style="--d:.05s">Demostración en vivo</div>
+  <div class="steps stagger" style="margin-top:24px">
+    <div class="step"><span class="k">D1</span><p><span class="goodt">Red normal</span>: web-1 responde en ≈ 0,1 s<small>topología en GNS3 + Grafana · Gerson</small></p></div>
+    <div class="step"><span class="k">D2</span><p><span class="atkt">Slowloris</span> desde atk-N: 400 conexiones<small>el mismo ataque de los experimentos · Tiaggo</small></p></div>
+    <div class="step"><span class="k">D3</span><p>Grafana: workers al tope, <span class="atkt">respuesta en 10 s</span><small>web-2 sigue bien · Juan David</small></p></div>
+    <div class="step"><span class="k">D4</span><p><span class="deft">Bloqueo automático</span> ≈ 30 s: regla DENY en ONOS<small>nadie toca nada · Gerson</small></p></div>
+    <div class="step"><span class="k">D5</span><p>Recuperación por escalones → <span class="goodt">servicio normal</span><small>≈ 92 s con Timeout 20 s · Tiaggo</small></p></div>
+    <div class="step"><span class="k">D6</span><p>Retirar el bloqueo con un solo DELETE<small>Gerson</small></p></div>
+  </div>
+</section>
+
+<!-- 19 · CIERRE · Gerson -->
+<section class="slide cover">
+  <div class="pub r" style="--d:.05s">Capstone · Redes de Banda Ancha · 2026-II</div>
+  <h1 class="r" style="--d:.15s">Gracias</h1>
+  <div class="sub r" style="--d:.3s">Ante un ataque que el monitoreo por caudal no ve, la red se defiende sola desde el controlador SDN.</div>
+  <div class="meta r" style="--d:.45s">
+    <div><b>Referencias principales</b>Rahman et al., IBDAP (2026) · Reed, Dooley y Kouadri Mostefaoui, Future Internet (2025) · RFC 7426 · RFC 3209 · RFC 3414 · ONF, OpenFlow 1.3 · documentación de ONOS, Apache y Cisco</div>
+  </div>
+</section>
+
+<!-- 20 · ANEXO (plan B) -->
+<section class="slide">
+  <span class="kicker r">Anexo · Plan B de la demo</span>
+  <h2 class="r" style="--d:.05s">Lo mismo, registrado en Grafana durante los experimentos</h2>
+  <div class="rule"></div>
+  <div class="r" style="--d:.15s;display:flex;justify-content:center"><img class="shot" style="max-width:820px" src="{{IMG:grafana}}" alt="Grafana: fila del detector"></div>
+  <p class="cap r" style="--d:.3s;text-align:center">Arriba: disponibilidad y peticiones fallidas. Abajo: conexiones con firma low-and-slow por origen (con el umbral N) y orígenes bloqueados por la ACL de ONOS.</p>
+</section>
+
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  const prog=document.getElementById('progress');
+  const pageno=document.getElementById('pageno');
+  const fmt=(v,dec)=>v.toFixed(dec).replace('.',',');
+  function runCounters(slide){
+    slide.querySelectorAll('.count').forEach(el=>{
+      const to=parseFloat(el.dataset.to), dec=+(el.dataset.dec||0), suf=el.dataset.suf||'', pre=el.dataset.pre||'';
+      const dur=1150, t0=performance.now();
+      el.textContent=pre+fmt(0,dec)+suf;
+      function tick(now){
+        let p=Math.min(1,(now-t0)/dur); p=1-Math.pow(1-p,3);
+        el.textContent=pre+fmt(to*p,dec)+suf;
+        if(p<1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    prog.style.width=(i/(slides.length-1)*100)+'%';
+    pageno.textContent=String(i+1).padStart(2,'0')+' / '+slides.length;
+    runCounters(slides[i]);
+  }
+  const next=()=>show(i+1), prev=()=>show(i-1);
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();next()}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();prev()}
+    else if(e.key==='Home')show(0); else if(e.key==='End')show(slides.length-1);
+    else if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.();
+  });
+  document.addEventListener('click',e=>{ if(e.clientX < innerWidth*0.22) prev(); else next(); });
+  window.addEventListener('beforeprint',()=>slides.forEach(s=>s.querySelectorAll('.count').forEach(el=>el.textContent=(el.dataset.pre||'')+fmt(+el.dataset.to,+(el.dataset.dec||0))+(el.dataset.suf||''))));
+  show(0);
+</script>
+</body>
+</html>
