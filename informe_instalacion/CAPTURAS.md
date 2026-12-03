@@ -80,3 +80,19 @@ Datos crudos de los experimentos en `../resultados/` (CSV, marcas, eventos, logs
 | 57 | `57_t1_video_sin_te` | T1 ×3: pérdida 50,1 / 49,0 / 45,3 % | C |
 | 58 | `58_t2_video_con_te` | T2 ×3: pérdida 0 / 0 / 0 % | C |
 | 59 | `59_s1_falla_enlace_tunel` | S1: shutdown PE-Norte Gi1/0 → trap linkDown + Tunnel0 a path-option 2 | C |
+
+## Capa 3 — 2026-12-02 (zona Sur L2 auditada)
+
+| # | Archivo | Paso | Quién |
+|---|---------|------|-------|
+| 70 | `70_sw_sur_vlans_puertos_gestion` | VLAN 10/99/999, estado de puertos, SVI 132.1.2.25 → ping al NMS | C |
+| 71 | `71_sw_sur_dai_acl_estatica` | ACL ARP-SUR, DAI activo con ACL estática, confianza por puerto | C |
+| 72 | `72_sw_sur_stp_raiz_bpduguard` | raíz 4106, PortFast edge + BPDU Guard, Root Guard, errdisable recovery 30 s | C |
+| 73 | `73_sw_sur_port_security_lldp` | port-security restrict + MAC sticky, LLDP Tx/Rx apagado en Gi0/3 | C |
+| 74 | `74_a0_a1_gestion_y_arp_spoofing` | A0 ONOS inalcanzable; A1 20/20 ARP falsas descartadas por DAI | C |
+| 75 | `75_a3_a4_lldp_y_mac_flooding` | A3 sin vecino falso; A4 3000 violaciones, tabla sin cambios | C |
+| 76 | `76_a2_bpdu_guard_y_trap` | A2 err-disabled bpduguard, raíz intacta, trap BLOCK_BPDUGUARD, recuperación | C |
+| 77 | `77_sw_sur_snmpv3_prometheus` | snmpget v3 al sw-Sur + 5 targets SNMP `up` | C |
+| 40.1 | `40.1_gns3_topologia_capstone_hibrida` | GUI de GNS3 con la topología final rotulada (Capas 1–3) | **G** |
+
+Línea base vs. endurecido: `../resultados/auditoria_l2_{base,endurecido}.md` (salida cruda en los `.log`).

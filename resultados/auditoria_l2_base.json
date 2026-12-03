@@ -1,0 +1,54 @@
+{
+ "modo": "base",
+ "fecha": "2026-12-02 23:16",
+ "filas": [
+  {
+   "id": "V0",
+   "ataque": "— (verificación)",
+   "control": "conectividad del abonado",
+   "evidencia": "usu-S1 → web-1 cruzando el núcleo: HTTP 200",
+   "efecto": false,
+   "resultado": "OK"
+  },
+  {
+   "id": "A0",
+   "ataque": "Salto al plano de gestión (IP 132.1.2.250 en atk-L2 → API de ONOS)",
+   "control": "VLAN 10 (datos) separada de la VLAN 99 (gestión)",
+   "evidencia": "API REST de ONOS desde atk-L2: HTTP 200",
+   "efecto": true,
+   "resultado": "VULNERABLE"
+  },
+  {
+   "id": "A1",
+   "ataque": "ARP spoofing / MiTM (Scapy, 32 respuestas falsas)",
+   "control": "Dynamic ARP Inspection + ACL ARP estática",
+   "evidencia": "usu-S1 ve al GW en 0242.5e3c.9f00 (real ca04.56ae.0008); PE-Sur ve a usu-S1 en 0242.5e3c.9f00; descartes DAI 0→0",
+   "efecto": true,
+   "resultado": "VULNERABLE"
+  },
+  {
+   "id": "A3",
+   "ataque": "Inyección LLDP (vecino falso «CORE-FALSO»)",
+   "control": "LLDP solo en el uplink (no lldp transmit/receive en acceso)",
+   "evidencia": "show lldp neighbors muestra CORE-FALSO en Gi0/3",
+   "efecto": true,
+   "resultado": "VULNERABLE"
+  },
+  {
+   "id": "A4",
+   "ataque": "MAC flooding (3000 MAC de origen aleatorias)",
+   "control": "port-security (máx. 1 MAC sticky, violación restrict)",
+   "evidencia": "MAC dinámicas en la tabla 14→3014; violaciones de port-security 0→0",
+   "efecto": true,
+   "resultado": "VULNERABLE"
+  },
+  {
+   "id": "A2",
+   "ataque": "BPDU de prioridad 0 (root falso, script de la Tarea 03)",
+   "control": "BPDU Guard + PortFast en acceso; Root Guard en el uplink",
+   "evidencia": "el atacante quedó como raíz de STP; Gi0/3 sigue arriba",
+   "efecto": true,
+   "resultado": "VULNERABLE"
+  }
+ ]
+}

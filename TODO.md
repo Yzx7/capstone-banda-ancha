@@ -24,7 +24,7 @@ Presentación en [README.md](README.md), diseño en [PLAN.md](PLAN.md); lo que p
 ## Fase 0 — Definición (25–27 nov)
 
 - [x] Tema elegido por el grupo: opción 1, DoS lento con SDN (2026-11-25)
-- [x] Integrantes y reparto anotados en `privado/README.md` (2026-11-26) — falta un código
+- [x] Integrantes y reparto anotados en `privado/README.md` (2026-11-26); códigos completos en `privado/integrantes.json` (2026-12-03)
 - [ ] Repartir roles y qué expone cada uno
 - [ ] Confirmar con el profe (vie 27-nov; el jue 26 no hubo clase por el aniversario de la FIEE) las fechas de: resumen de artículos, avance y sustentación
 - [ ] Leer [1] y [5] a fondo: qué *features* de flujo usan, qué umbrales y qué resultados
@@ -32,7 +32,7 @@ Presentación en [README.md](README.md), diseño en [PLAN.md](PLAN.md); lo que p
       técnica/científica/operativa → Objetivo y alcance con experimentos → Referencias APA.
       Ellos dejan fuera la respuesta automática ante ataques, que es nuestro núcleo.
 - [ ] Preguntar al profe si esa estructura es la que pidió para el avance
-- [x] **Primer avance redactado (2026-11-25)** → `avance_01/` (Word + PDF, 7 págs.; regenerar con `python diagrama.py && python build_informe.py`). **Falta completar integrantes** en `build_informe.py` y revisarlo con el grupo. Con esa estructura: brechas de nuestro escenario
+- [x] **Primer avance redactado (2026-11-25)** → `avance_01/` (Word + PDF, 7 págs.; regenerar con `python diagrama.py && python build_informe.py`). Integrantes completos (2026-12-03); falta revisarlo con el grupo. Con esa estructura: brechas de nuestro escenario
       (sin defensa ante DoS lento, el monitoreo volumétrico no lo ve), experimentos E1–E5
       (línea base · ataque sin defensa · detección · mitigación · calibración de umbrales /
       falsos positivos) y referencias APA ([1], [5], [11], [16] + RFC 7426 + doc de ONOS)
@@ -53,11 +53,11 @@ Presentación en [README.md](README.md), diseño en [PLAN.md](PLAN.md); lo que p
 - [x] 📸 Captura 20 (Gerson, GUI de GNS3 con `Capa0-Prueba`)
 - [x] **Capa 1** — núcleo IP + SDN + defensa contra DoS → E1–E5 hechos (2026-11-30). Resultados en `resultados/` y guía caps. V–VI
 - [x] Capturas 43–45: ONOS y Grafana publicados en la VPN (`socat` en la IP de la VPN, :8181 y :3000)
-- [ ] 📸 **Gerson:** captura 40 = GUI de GNS3 con `Capstone-Hibrida` → `informe_instalacion/capturas_raw/40_gns3_topologia_capstone_hibrida.png`
+- [x] 📸 Captura 40 (Gerson, 2026-11-30): GUI de GNS3 con `Capstone-Hibrida` → `informe_instalacion/capturas_raw/40_gns3_topologia_capstone_hibrida.png` (versión de la Capa 1, sin los rótulos de las Capas 2–3)
 - [x] Topología rotulada (`gns3/rotular.py`, 2026-11-30): prefijos, sufijos por puerto, IP/máscara de hosts, Lo0, DPID, costos OSPF, zonas claras. **Re-correrlo al cambiar costos en la Capa 2.**
 - [x] **Capa 2** — MPLS LDP + RSVP-TE + SNMPv3 (traps incluidos) → T1, T2, S1 hechos (2026-11-30). Guía cap. VII (40 págs.)
 - [ ] (opcional) Captura de la fila «Núcleo» de Grafana para la guía
-- [ ] **Capa 3** — zona Sur L2 auditada → A1–A4
+- [x] **Capa 3** — zona Sur L2 auditada → A0–A4 (2026-12-02): `build_project.py capa3` + `auditoria_l2.py`; línea base 5/5 vulnerables, endurecido 5/5 frenados; guía cap. VIII
 - [ ] Capa 4 (opcional) — Suricata, ataque distribuido, corte durante el ataque
 - [ ] Ampliar `avance_01` al alcance híbrido (las cuatro capas del sílabo)
 
@@ -92,6 +92,7 @@ Guía de instalación paso a paso en [`informe_instalacion/`](informe_instalacio
 
 ## 📈 Bitácora
 
+- 2026-12-02 — **Capa 3 terminada.** `build_project.py capa3` endurece el sw-Sur (VLAN 10/99/999, DAI con ACL estática, raíz STP 4096, BPDU Guard + Root Guard, port-security sticky restrict, LLDP solo en el uplink, SNMPv3 `…0105`). Auditoría con `auditoria_l2.py` y el nuevo `ataque-l2` (Scapy): **línea base 5/5 vulnerables → endurecido 5/5 frenados**, también tras reiniciar el switch. **Hallazgo A0:** de fábrica el sw-Sur tenía todo en la VLAN 1 con Gi1/0 → la LAN del Sur estaba puenteada con la gestión y atk-L2 llegaba a la API de ONOS (HTTP 200). NMS: sw-Sur en Prometheus y en snmptrapd (BPDU Guard llega como trap de syslog; IOSvL2 no trae storm-control ni traps port-security). Imagen `capstone-host:1.1` reconstruida con `ataque-l2`. Capturas 70–77, guía cap. VIII. **VM encendida.**
 - 2026-12-01 — **Persistencia probada con un ciclo completo** (apagado ordenado → cierre del proyecto → reinicio de la GNS3 VM → `arrancar`): routers con startup = running (0 diferencias), OSPF/LDP/Tunnel0-1 por P1, 3 OVS en ONOS con fwd por conexión, NMS con 13 targets `up`, detector `bloquear N=80`, traps llegando, Grafana/ONOS publicados, HTTP de punta a punta OK. Arreglos: `snmptrapd` era «static» y no arrancaba al boot (`systemctl add-wants`, también en `desplegar.sh`); ONOS pierde fwd al recrearse → `arrancar` ahora abre el proyecto, espera a ONOS y reaplica `sdn()`. Nuevo `build_project.py apagar` (verifica startup = running, apaga el NMS por dentro y cierra el proyecto). web-1 volvió a `Timeout 60` (el 20 era en caliente, para E4b).
 - 2026-12-01 — Repo **https://github.com/Yzx7/capstone-banda-ancha** (privado; se hará público). Datos personales (nombres completos, códigos), notas del curso y documentos con portada en `privado/` (gitignored; los scripts leen `privado/integrantes.json` vía `tools/integrantes.py` y escriben en `privado/entregables/`). Commits con correo noreply y sin coautor. README reescrito para público. Autores en el README: Gerson y Claude.
 - 2026-11-30 — **Capa 2 terminada.** `build_project.py capa2` (en caliente + startup-config; `CAPA = 2`). LDP en el anillo; costos OSPF 5/10 → el IGP va por PE-Sur; tramo PE-Sur↔PE-DC con *shaping* a 2 Mbit/s; Tunnel0/1 RSVP-TE 1,5 Mbit/s con ruta explícita por P1 y /32 del video sin autoroute. **T1** (sin TE, con 3 Mbit/s de carga): pérdida del video 48 % (50,1/49,0/45,3); **T2** (con TE): 0 % ×3. **S1**: shutdown de PE-Norte Gi1/0 → trap linkDown v3 en el NMS, Tunnel0 a la opción dinámica, corte del video ~0,5 s (44 paquetes), vuelve a P1 con `reoptimize`. SNMPv3 authPriv + snmp_exporter (4 routers `up`) + fila «Núcleo» en Grafana. Trampas: iperf3 con la carga antes que el video falla al negociar por el tramo saturado; snmptrapd de Ubuntu (Debian-snmp + socket) no recibía nada. Rótulos con costos y túneles. **VM encendida.**

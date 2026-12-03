@@ -20,9 +20,9 @@ RUN printf '<Location "/server-status">\n    SetHandler server-status\n    Requi
         > /etc/apache2/conf-available/capstone-status.conf \
     && a2enconf capstone-status
 
-COPY entrypoint.sh ataque /usr/local/bin/
+COPY entrypoint.sh ataque ataque-l2 /usr/local/bin/
 COPY roles/ /opt/capstone/roles/
-RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh /usr/local/bin/ataque /opt/capstone/roles/* \
-    && chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/ataque /opt/capstone/roles/*
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh /usr/local/bin/ataque /usr/local/bin/ataque-l2 /opt/capstone/roles/* \
+    && chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/ataque /usr/local/bin/ataque-l2 /opt/capstone/roles/*
 
 CMD ["/usr/local/bin/entrypoint.sh"]

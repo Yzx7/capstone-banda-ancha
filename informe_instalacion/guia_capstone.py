@@ -127,7 +127,7 @@ def cap1(doc):
         ["0", "Base: VM de GNS3, red de gestión, imágenes y plantillas", "II y III"],
         ["1", "Núcleo IP + dominio SDN + defensa contra DoS lento (E1–E5)", "V y VI"],
         ["2", "MPLS LDP, túneles RSVP-TE con reserva de ancho de banda y SNMPv3", "VII"],
-        ["3", "Zona Sur L2 endurecida y auditada (ARP, STP, LLDP, MAC flooding)", "próximo"],
+        ["3", "Zona Sur L2 endurecida y auditada (ARP, STP, LLDP, MAC flooding)", "VIII"],
     ], anchos=[1.5, 11, 3])
 
     E.seccion(doc, "1.2", "Planos de la red")
@@ -832,8 +832,159 @@ S1_PUNTOS = [
 S1_RESUMEN = "✔ trap linkDown + túnel por la opción dinámica; corte del video ~0,5 s"
 
 
+def cap8(doc):
+    cap(doc, 8, "VIII", "Capa 3: zona Sur L2 endurecida y auditada")
+    E.parrafo(doc,
+        "La zona Sur representa la parte del operador que todavía no migró a SDN: un switch "
+        "L2 clásico (**sw-Sur**, IOSvL2) con tres abonados detrás. El sílabo pide una red "
+        "**auditada en Capa 2**, así que la capa se trabaja como una auditoría: primero se "
+        "atacó el switch con su configuración de fábrica (**línea base**), después se aplicó "
+        "el endurecimiento con `build_project.py capa3` y se repitieron los mismos ataques. "
+        "El script `auditoria_l2.py` lanza cada ataque desde atk-L2, toma la evidencia del "
+        "switch, de la víctima y del gateway, y arma la tabla *control → evidencia → "
+        "resultado*.")
+    E.tabla(doc, ["Puerto", "Conecta a", "VLAN", "Endurecimiento"], [
+        ["Gi0/0", "PE-Sur Gi0/0 (uplink)", "10", "DAI *trusted*, Root Guard, LLDP activo"],
+        ["Gi0/1 – Gi0/3", "usu-S1, lento-S, atk-L2", "10",
+         "port-security (1 MAC *sticky*, *restrict*), PortFast + BPDU Guard, sin LLDP/CDP, "
+         "DAI *untrusted* (15 pps)"],
+        ["Gi1/0", "S-MGMT", "99", "SVI de gestión 132.1.2.25, SNMPv3"],
+        ["Gi1/1 – Gi1/3", "—", "999", "apagados"],
+    ], anchos=[2.5, 4, 1.5, 8])
+
+    E.seccion(doc, "8.1", "Hallazgo de la línea base")
+    E.parrafo(doc,
+        "Con la configuración de fábrica, **todos los puertos del sw-Sur estaban en la "
+        "VLAN 1**, incluido Gi1/0, que va al switch de gestión. Es decir, la LAN de abonados "
+        "del Sur y el plano de gestión eran **un solo dominio de difusión**. Bastó con que "
+        "atk-L2 se pusiera una dirección 132.1.2.x para llegar directo, por Capa 2, a la API "
+        "REST de ONOS (HTTP 200), sin pasar por ningún router ni por la ACL "
+        "`PROTEGE-GESTION` de los PE. Este ataque (A0) no estaba en el plan original: salió "
+        "al auditar la línea base, y es el más grave de todos porque entrega el "
+        "controlador SDN.")
+    E.tabla(doc, ["#", "Ataque", "Línea base", "Endurecido"], AUD_TABLA, anchos=[1, 6.5, 4.5, 4.5])
+
+    E.seccion(doc, "8.2", "VLAN y gestión fuera de banda")
+    E.codigo(doc, [
+        "vlan 10", " name SUR-DATOS", "vlan 99", " name GESTION",
+        "interface range GigabitEthernet0/0 - 3", " switchport mode access",
+        " switchport access vlan 10", " switchport nonegotiate",
+        "interface GigabitEthernet1/0", " switchport access vlan 99",
+        "interface Vlan99", " ip address 132.1.2.25 255.255.255.0",
+        "ip default-gateway 132.1.2.254",
+    ])
+    FIG(doc, "70_sw_sur_vlans_puertos_gestion.png",
+        "VLAN 10 para los abonados y el uplink, VLAN 99 solo para la gestión, puertos sin uso "
+        "apagados en la VLAN 999 y la SVI de gestión alcanzando al NMS.")
+
+    E.seccion(doc, "8.3", "Dynamic ARP Inspection con ACL estática")
+    E.parrafo(doc,
+        "En la zona no hay DHCP, así que DAI no tiene tabla de *snooping* para validar. Se usa "
+        "una **ACL ARP estática** con los pares IP–MAC legítimos. `build_project.py` no los "
+        "escribe a mano: las MAC de los hosts salen de la propiedad `mac_address` de cada "
+        "nodo Docker en GNS3, que es fija, y la del gateway se lee en vivo de PE-Sur. El "
+        "uplink es de confianza; los puertos de acceso no.")
+    E.codigo(doc, [
+        "arp access-list ARP-SUR",
+        " permit ip host 172.20.2.1 mac host ca04.56ae.0008     ! PE-Sur",
+        " permit ip host 172.20.2.11 mac host 0242.9fc8.6c00    ! usu-S1  (y lento-S, atk-L2)",
+        "ip arp inspection vlan 10",
+        "ip arp inspection filter ARP-SUR vlan 10 static",
+        "ip arp inspection validate src-mac dst-mac ip",
+        "interface GigabitEthernet0/0", " ip arp inspection trust",
+    ])
+    FIG(doc, "71_sw_sur_dai_acl_estatica.png",
+        "ACL ARP-SUR, DAI activo en la VLAN 10 con ACL estática y validaciones, y el estado "
+        "de confianza por puerto.")
+
+    E.seccion(doc, "8.4", "STP: raíz fija, BPDU Guard y Root Guard")
+    E.codigo(doc, [
+        "spanning-tree mode rapid-pvst",
+        "spanning-tree vlan 1,10,99 priority 4096",
+        "interface range GigabitEthernet0/1 - 3",
+        " spanning-tree portfast edge", " spanning-tree bpduguard enable",
+        "interface GigabitEthernet0/0", " spanning-tree guard root",
+        "errdisable recovery cause bpduguard", "errdisable recovery interval 30",
+    ])
+    FIG(doc, "72_sw_sur_stp_raiz_bpduguard.png",
+        "sw-Sur es la raíz de la VLAN 10 (prioridad 4096 + 10), los puertos de acceso son "
+        "*edge* con BPDU Guard, el uplink tiene Root Guard y la recuperación automática es de "
+        "30 s.")
+
+    E.seccion(doc, "8.5", "Port-security y LLDP solo en el uplink")
+    E.parrafo(doc,
+        "Cada puerto de acceso admite **una sola MAC**, aprendida como *sticky* (queda en la "
+        "configuración guardada). Se eligió el modo **restrict**, no *shutdown*: las tramas "
+        "con otra MAC se descartan y se cuentan, pero el abonado legítimo sigue conectado. "
+        "LLDP corre en el switch para el inventario del uplink, pero en los puertos de "
+        "acceso no se envía ni se recibe.")
+    FIG(doc, "73_sw_sur_port_security_lldp.png",
+        "Port-security en restrict con una MAC sticky por puerto; LLDP con Tx/Rx apagados en "
+        "Gi0/3 y sin vecinos.")
+    E.recuadro(doc, "Limitación de la imagen:",
+        "IOSvL2 no emula `storm-control` ni los traps `port-security` y `errdisable`. Para no "
+        "perder esos eventos en el NMS, el switch envía sus mensajes de *syslog* de nivel "
+        "*warnings* o más grave como traps SNMPv3 (`snmp-server enable traps syslog`). Así "
+        "llegan BPDU Guard, las violaciones de port-security y los descartes de DAI.")
+
+    E.seccion(doc, "8.6", "Ataques contra el switch endurecido")
+    E.parrafo(doc,
+        "Los ataques salen del comando `ataque-l2` (Scapy), que se agregó a la imagen "
+        "`capstone-host`. A2 reutiliza la BPDU del script de la Tarea 03 y A3 la idea de la "
+        "inyección LLDP de la PC01. El orden importa: A2 va al final porque deja Gi0/3 en "
+        "*err-disable* durante 30 s.")
+    FIG(doc, "74_a0_a1_gestion_y_arp_spoofing.png",
+        "A0: atk-L2 ya no alcanza a ONOS. A1: de 20 respuestas ARP falsas, DAI descarta las 20 "
+        "(ACL Drops); usu-S1 sigue viendo al gateway con su MAC real y PE-Sur ve a usu-S1 con "
+        "la suya.")
+    FIG(doc, "75_a3_a4_lldp_y_mac_flooding.png",
+        "A3: el vecino falso no aparece (el puerto ni siquiera procesa la trama LLDP). A4: "
+        "3000 MAC aleatorias en 8,4 s; la tabla de la VLAN 10 no crece y port-security "
+        "cuenta 3000 violaciones.")
+    FIG(doc, "76_a2_bpdu_guard_y_trap.png",
+        "A2: con la primera BPDU, Gi0/3 pasa a *err-disabled* (bpduguard); la raíz sigue siendo "
+        "sw-Sur; el NMS recibe el trap BLOCK_BPDUGUARD y el puerto vuelve solo a los 30 s.")
+
+    E.seccion(doc, "8.7", "Gestión del sw-Sur por SNMPv3")
+    E.parrafo(doc,
+        "El switch se gestiona igual que los routers: SNMPv3 authPriv con su propio "
+        "*engineID* (`…0105`), ACL 99 hacia el NMS y traps hacia 132.1.2.5. En el NMS se "
+        "agregó el usuario v3 de ese *engineID* a `snmptrapd` y el target a Prometheus.")
+    FIG(doc, "77_sw_sur_snmpv3_prometheus.png",
+        "`snmpget` v3 al sw-Sur por la red de gestión y los cinco equipos del plano SNMP en "
+        "`up` en Prometheus.")
+
+    E.seccion(doc, "8.8", "Resumen de la Capa 3")
+    E.tabla(doc, ["Verificación", "Resultado"], [
+        ["usu-S1 navega hacia web-1 cruzando el núcleo", "✔ HTTP 200"],
+        ["Abonados del Sur aislados del plano de gestión (A0)", "✔ ONOS inalcanzable desde atk-L2"],
+        ["A1 – A4 en la línea base", "✘ los cuatro ataques tuvieron efecto"],
+        ["A1 – A4 con el switch endurecido", "✔ los cuatro frenados, con evidencia en el switch"],
+        ["Eventos de Capa 2 en el NMS", "✔ traps SNMPv3 de BPDU Guard / err-disable"],
+        ["Persistencia", "✔ tras reiniciar el sw-Sur, la auditoría da el mismo resultado"],
+    ], anchos=[9, 7])
+    FIG(doc, "40.1_gns3_topologia_capstone_hibrida.png",
+        "`Capstone-Hibrida` al cerrar la Capa 3, en la GUI de GNS3: costos OSPF 5/10, túneles "
+        "RSVP-TE por P1, tramo estrecho de 2 Mbit/s y los controles L2 del sw-Sur con su SVI "
+        "de gestión .25.")
+
+
+AUD_TABLA = [
+    ["A0", "Salto al plano de gestión (IP 132.1.2.x → API de ONOS)",
+     "HTTP 200: controlador expuesto", "HTTP 000 (VLAN 10 ≠ VLAN 99)"],
+    ["A1", "ARP spoofing / MiTM entre usu-S1 y el gateway",
+     "víctima y gateway envenenados con la MAC del atacante", "DAI descarta todas las respuestas falsas"],
+    ["A2", "BPDU de prioridad 0 (root falso)",
+     "el atacante pasa a ser la raíz de STP", "BPDU Guard: Gi0/3 en err-disable; raíz intacta"],
+    ["A3", "Inyección LLDP (vecino «CORE-FALSO»)",
+     "el vecino falso aparece en el inventario", "sin vecino falso (LLDP apagado en acceso)"],
+    ["A4", "MAC flooding (3000 MAC aleatorias)",
+     "tabla MAC de 14 a 3014 entradas", "tabla sin cambios; 3000 violaciones"],
+]
+
+
 def referencias(doc):
-    cap(doc, 8, "VIII", "Referencias")
+    cap(doc, 9, "IX", "Referencias")
     for t in [
         "Díaz Ataucuri, D. (2026). *Redes Definidas por Software: Ubuntu 20.04.6 — RYU, "
         "ODL y ONOS*, versión 3.0. FIEE-UNMSM.",
@@ -849,6 +1000,10 @@ def referencias(doc):
         "Awduche, D. et al. (2001). *RSVP-TE: Extensions to RSVP for LSP Tunnels*. RFC 3209.",
         "Blumenthal, U. y Wijnen, B. (2002). *User-based Security Model (USM) for SNMPv3*. "
         "RFC 3414.",
+        "Cisco Systems. *Catalyst Switch Software Configuration Guide*: Dynamic ARP "
+        "Inspection, Port Security, STP PortFast/BPDU Guard/Root Guard y LLDP.",
+        "IEEE (2016). *802.1AB-2016 — Station and Media Access Control Connectivity Discovery "
+        "(LLDP)*.",
     ]:
         E.vineta(doc, t, tam=10)
 
@@ -861,7 +1016,7 @@ def main():
     portada(doc)
     E.indice(doc)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-    for c in (cap1, cap2, cap3, cap4, cap5, cap6, cap7, referencias):
+    for c in (cap1, cap2, cap3, cap4, cap5, cap6, cap7, cap8, referencias):
         c(doc)
     doc.save(SALIDA)
     print(f"{os.path.basename(SALIDA)}  ·  {os.path.getsize(SALIDA)/1024:.0f} KB")

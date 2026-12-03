@@ -25,6 +25,7 @@ C_OSPF = "#FF8A80"     # costo OSPF
 C_LO = "#E0E0E0"       # loopback / router-id
 C_DPID = "#CE93D8"     # datapath-id OpenFlow
 C_TE = "#FFCC80"      # túneles RSVP-TE y restricciones de la Capa 2
+C_L2 = "#EF9A9A"       # controles de Capa 2 de la zona Sur (Capa 3)
 C_TIT = "#FFFFFF"
 C_NOTA = "#BDBDBD"
 
@@ -48,6 +49,7 @@ ENLACES = [
     ("S-MGMT", "P1", None, None, ".22", None, "gest"),
     ("S-MGMT", "PE-DC", None, None, ".23", None, "gest"),
     ("S-MGMT", "PE-Sur", None, None, ".24", None, "gest"),
+    ("S-MGMT", "sw-Sur", None, None, ".25", None, "gest"),
 ]
 
 # líneas bajo cada equipo: (texto, color)
@@ -62,6 +64,8 @@ NODOS = {
     "ONOS": [("132.1.2.1/24", C_GEST)],
     "NMS": [("eth0 132.1.2.5/24", C_GEST), ("eth1 172.20.100.5/24", C_HOST)],
     "S-MGMT": [("132.1.2.0/24", C_GEST)],
+    "sw-Sur": [("VLAN 10 datos · VLAN 99 gestión (SVI .25)", C_GEST),
+               ("DAI · BPDU Guard · Root Guard", C_L2), ("port-security · LLDP solo uplink", C_L2)],
     "usu-N1": [("172.20.1.11/24", C_HOST)], "usu-N2": [("172.20.1.12/24", C_HOST)],
     "vid-N": [("172.20.1.30/24", C_HOST)], "atk-N": [("172.20.1.66/24", C_HOST)],
     "web-1": [("172.20.100.10/24", C_HOST)], "web-2": [("172.20.100.11/24", C_HOST)],
@@ -88,7 +92,7 @@ TITULO = (-830, -760, [
      "Gestión 132.1.2.0/24 fuera de banda (gateway .254 = br-mgmt de la GNS3 VM)", C_NOTA, 11),
 ])
 LEYENDA = [("prefijo / .host", C_PREF), ("LAN de borde", C_LAN), ("host/máscara", C_HOST),
-           ("gestión", C_GEST), ("costo OSPF", C_OSPF), ("Lo0", C_LO), ("DPID OpenFlow", C_DPID), ("MPLS/TE", C_TE)]
+           ("gestión", C_GEST), ("costo OSPF", C_OSPF), ("Lo0", C_LO), ("DPID OpenFlow", C_DPID), ("MPLS/TE", C_TE), ("controles L2", C_L2)]
 
 ANCHO_CAR = 7.4      # px por carácter con TypeWriter 11 en negrita
 

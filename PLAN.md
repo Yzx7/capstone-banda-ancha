@@ -3,7 +3,7 @@
 **Curso:** Redes de Banda Ancha (Díaz Ataucuri)
 **Sustentación:** semana 16 (7–12 dic) · **Laboratorio:** VM `gns3-capstone` (GNS3 VM) en un servidor Proxmox, por VPN
 
-**Estado (2026-11-30):** Capas 0, 1 y 2 terminadas (E1–E5, T1/T2, S1); sigue la Capa 3 (zona Sur L2 auditada).
+**Estado (2026-12-02):** Capas 0–3 terminadas (E1–E5, T1/T2, S1, A0–A4); siguen los entregables (Capa 5) y, si sobra tiempo, la Capa 4.
 
 | Fase de infraestructura | Estado |
 |---|---|
@@ -197,7 +197,7 @@ Si el tiempo se acaba, lo construido hasta la última capa ya es presentable.
 | **0** | Base: br-mgmt, Cloud, imágenes y plantillas | Imprescindible | sáb 28-nov |
 | **1** | Núcleo IP + SDN + **DoS** (E1–E5) | **Máxima, es el proyecto** | 29-nov → 1-dic |
 | **2** | **MPLS/RSVP-TE** + **SNMP** (T1, T2, S1) | Alta, la exige el sílabo | 2 → 3-dic |
-| **3** | **Zona Sur L2 auditada** (A1–A4) | Alta, la exige el sílabo | 4 → 5-dic |
+| **3** | **Zona Sur L2 auditada** (A0–A4) ✅ | Alta, la exige el sílabo | hecha el 2-dic |
 | **4** | Extras: Suricata, ataque distribuido, corte durante el ataque | Opcional | 6-dic |
 | **5** | Informe final, deck, guion, ensayo y video | Imprescindible | 7 → 9-dic |
 
@@ -222,7 +222,7 @@ Si el tiempo se acaba, lo construido hasta la última capa ya es presentable.
 - **Resultados:** E2 tumba web-1 con 33 kbit/s (timeouts de 10 s en todos los abonados); detección a los 30 s; bloqueo a los 29,5 s sin falsos positivos; recuperación ≈ ⌈conexiones/150⌉ × `Timeout` (E4 60 s → ~200 s; E4b 20 s → ~92 s, mediana durante el ataque 0,11 s). Punto de operación **N = 80, D = 20, T = 5** (máx. legítimo 34; lento-S ≤ 7).
 - **Estado al cerrar la sesión:** detector `MODO=bloquear N=80`; web-1 con `Timeout 20` en caliente, web-2 con 60 (la imagen trae 60 por defecto).
 - **GUI en la VPN** (2026-11-30): Grafana `http://<IP-VPN>:3000` (admin/capstone) y ONOS `http://<IP-VPN>:8181/onos/ui` (onos/rocks), por `socat` (`capstone-gui@{grafana,onos}`, solo en la IP de la VPN). Unidades en `gns3/vm/`.
-- Pendiente de esta capa: captura 40 (topología GNS3 — Gerson).
+- Captura 40 (topología GNS3) tomada por Gerson el 2026-11-30.
 
 ### Capa 2 — MPLS/RSVP-TE + SNMP ✅ (2026-11-30)
 
@@ -241,20 +241,24 @@ Si el tiempo se acaba, lo construido hasta la última capa ya es presentable.
 | T2 | Con TE (video por P1): **0 % en las 3 corridas**, jitter 2,4–4,0 ms; además la carga sube de ~1,5 a ~1,9 Mbit/s |
 | S1 | Shutdown de PE-Norte Gi1/0: Tunnel0 pasa a la opción dinámica (por PE-Sur) en ~8,5 s; ver la guía §7.6 |
 
-### Capa 3 — Zona Sur L2 auditada
+### Capa 3 — Zona Sur L2 auditada ✅ (2026-12-02)
 
-- [ ] sw-Sur con la configuración de la tabla 3.4 (sale de las Tareas 01/03 y PC01).
-- [ ] Hosts usu-S1, lento-S (netem) y atk-L2.
-- [ ] `auditoria_l2.py` → tabla de controles.
-- **✅ Verificación:** usu-S1 navega hacia web-1 cruzando el núcleo y todos los controles salen OK.
-- **Ataques de auditoría:**
+- [x] `build_project.py capa3`: sw-Sur con la tabla 3.4 en caliente por consola + `write memory` (IOSvL2 es QEMU: la NVRAM vive en el disco del proyecto). Datos en `SUR_GW`, `SUR_ACCESO`, `SUR_MGMT`; las MAC de la ACL ARP salen de `mac_address` de cada nodo Docker (fija) y la del gateway se lee en vivo de PE-Sur.
+- [x] VLAN 10 (datos) / 99 (gestión, SVI 132.1.2.25) / 999 (sin uso, apagados); DAI con ACL estática `ARP-SUR`; rapid-PVST con raíz 4096; PortFast + BPDU Guard y Root Guard en el uplink; port-security 1 MAC sticky en *restrict*; LLDP solo en el uplink; errdisable recovery 30 s; SNMPv3 (engineID `…0105`) + traps.
+- [x] Hosts usu-S1, lento-S (netem) y atk-L2 ya existían desde la Capa 1. Nuevo `ataque-l2` (Scapy) en `capstone-host:1.1` (imagen reconstruida en la VM).
+- [x] `auditoria_l2.py base|endurecido` → `resultados/auditoria_l2_{base,endurecido}.{md,json,log}`.
+- [x] NMS: usuario v3 del sw-Sur en `snmptrapd.conf` y target en `prometheus.yml` (5 equipos SNMP `up`).
+- **✅ Verificación:** usu-S1 → web-1 HTTP 200 cruzando el núcleo; con la línea base los 5 ataques tienen efecto y con el switch endurecido los 5 quedan frenados. Repetido tras reiniciar el sw-Sur (persistencia OK).
+- **Hallazgo (A0):** de fábrica todos los puertos estaban en la VLAN 1, **Gi1/0 (S-MGMT) incluido** → la LAN del Sur y la gestión eran un solo dominio de difusión: atk-L2 con una IP 132.1.2.x llegaba a la API de ONOS (HTTP 200) saltándose la ACL `PROTEGE-GESTION`.
+- **Limitaciones de IOSvL2:** sin `storm-control` ni traps `port-security`/`errdisable` → los eventos van al NMS como traps de syslog (`snmp-server enable traps syslog`, nivel warnings). Cuidado: `snmp-server enable traps` sin argumentos activa todos.
 
-| Ataque | Herramienta | Control que lo frena | Evidencia |
-|---|---|---|---|
-| A1 ARP spoofing | Scapy | DAI | descartes en `show ip arp inspection statistics` |
-| A2 BPDU de prioridad 0 | Scapy (script de la Tarea 03) | BPDU Guard | puerto en `err-disabled` |
-| A3 Inyección LLDP | Scapy (`inject_lldp.py` de PC01) | LLDP apagado en acceso | `show lldp neighbors` sin vecino falso |
-| A4 *MAC flooding* | Scapy | port-security | violaciones |
+| Ataque | Herramienta | Control | Línea base | Endurecido |
+|---|---|---|---|---|
+| A0 Salto a gestión | `ip addr` + curl | VLAN 10 ≠ 99 | API de ONOS HTTP 200 | HTTP 000 |
+| A1 ARP spoofing | `ataque-l2 arp` | DAI + ACL estática | víctima y GW envenenados | 20/20 respuestas descartadas |
+| A2 BPDU prioridad 0 | `ataque-l2 bpdu` (Tarea 03) | BPDU Guard / Root Guard | atacante = raíz | Gi0/3 err-disabled, trap BLOCK_BPDUGUARD, vuelve a los 30 s |
+| A3 Inyección LLDP | `ataque-l2 lldp` (PC01) | LLDP solo en el uplink | aparece «CORE-FALSO» | sin vecino |
+| A4 MAC flooding | `ataque-l2 macflood` | port-security restrict | tabla 14 → 3014 | tabla igual, 3000 violaciones |
 
 ### Capa 4 — Extras (solo si sobra tiempo)
 

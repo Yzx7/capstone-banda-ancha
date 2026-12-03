@@ -44,6 +44,7 @@ scrape_configs:
       - {targets: ["132.1.2.22"], labels: {router: P1}}
       - {targets: ["132.1.2.23"], labels: {router: PE-DC}}
       - {targets: ["132.1.2.24"], labels: {router: PE-Sur}}
+      - {targets: ["132.1.2.25"], labels: {router: sw-Sur}}   # Capa 3: switch L2 de la zona Sur
     relabel_configs:
       - {source_labels: [__address__], target_label: __param_target}
       - {source_labels: [__param_target], target_label: instance}

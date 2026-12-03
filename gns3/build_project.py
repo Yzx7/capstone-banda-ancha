@@ -6,6 +6,7 @@
     python build_project.py sdn        # configura los 3 OVS contra ONOS y el fwd de ONOS
     python build_project.py estado     # lista nodos, estado y consola
     python build_project.py capa2      # MPLS LDP + RSVP-TE + SNMPv3 en caliente + startup-config
+    python build_project.py capa3      # sw-Sur endurecido (VLAN, DAI, BPDU Guard, port-security, LLDP)
     python build_project.py apagar     # verifica startup = running, apaga el NMS y cierra el proyecto
 
 Qué persiste al apagar: startup-config de los routers (archivo del proyecto), conf.db de los
@@ -282,6 +283,110 @@ def capa2():
                         f"configs/i{did}_startup-config.cfg", data=config_router(nombre, lo, ifs)))
 
 
+# ------------------------------------------------------------------- Capa 3
+# sw-Sur (IOSvL2): zona L2 legada, endurecida y auditada. Tabla 3.4 del PLAN.
+SUR_GW = ("172.20.2.1", "PE-Sur", "GigabitEthernet0/0")
+SUR_ACCESO = {"GigabitEthernet0/1": "usu-S1", "GigabitEthernet0/2": "lento-S",
+              "GigabitEthernet0/3": "atk-L2"}
+SUR_MGMT = ("132.1.2.25", "255.255.255.0", "132.1.2.254")
+
+
+def mac_cisco(mac):
+    h = mac.replace(":", "").replace(".", "").lower()
+    return f"{h[0:4]}.{h[4:8]}.{h[8:12]}"
+
+
+def config_sw_sur(macs):
+    """macs = {ip: mac} de los equipos legítimos de la VLAN 10 (ACL estática de DAI)."""
+    ip_m, mask, gw = SUR_MGMT
+    l = ["hostname sw-Sur", "no ip domain-lookup", "service timestamps log datetime msec",
+         "vlan 10", " name SUR-DATOS", "vlan 99", " name GESTION", "exit",
+         # STP: el switch es la raíz de todas sus VLAN
+         "spanning-tree mode rapid-pvst", "spanning-tree vlan 1,10,99 priority 4096",
+         # DAI con ACL estática: no hay DHCP, así que no hay tabla de snooping
+         "arp access-list ARP-SUR"]
+    l += [f" permit ip host {ip} mac host {mac_cisco(m)}" for ip, m in macs.items()]
+    l += ["exit", "ip arp inspection vlan 10", "ip arp inspection filter ARP-SUR vlan 10 static",
+          "ip arp inspection validate src-mac dst-mac ip",
+          "errdisable recovery cause bpduguard", "errdisable recovery cause psecure-violation",
+          "errdisable recovery cause arp-inspection", "errdisable recovery interval 30",
+          "lldp run",
+          "interface GigabitEthernet0/0", " description UPLINK a PE-Sur Gi0/0",
+          " switchport mode access", " switchport access vlan 10", " switchport nonegotiate",
+          " ip arp inspection trust", " spanning-tree guard root", " no shutdown"]
+    for puerto, host in SUR_ACCESO.items():
+        l += [f"interface {puerto}", f" description ACCESO {host}",
+              " switchport mode access", " switchport access vlan 10", " switchport nonegotiate",
+              " switchport port-security maximum 1", " switchport port-security mac-address sticky",
+              " switchport port-security violation restrict", " switchport port-security",
+              " spanning-tree portfast edge", " spanning-tree bpduguard enable",
+              " no lldp transmit", " no lldp receive", " no cdp enable",
+              " ip arp inspection limit rate 15",   # storm-control: IOSvL2 no lo emula
+              " no shutdown"]
+    l += ["interface GigabitEthernet1/0", " description GESTION fuera de banda (S-MGMT)",
+          " switchport mode access", " switchport access vlan 99", " switchport nonegotiate",
+          " no lldp transmit", " no lldp receive", " no cdp enable", " no shutdown",
+          "interface range GigabitEthernet1/1 - 3", " description SIN USO",
+          " switchport mode access", " switchport access vlan 999", " shutdown",
+          "interface Vlan1", " shutdown",
+          "interface Vlan99", " description GESTION", f" ip address {ip_m} {mask}", " no shutdown",
+          "exit", f"ip default-gateway {gw}",
+          "access-list 99 permit 132.1.2.5",
+          "snmp-server engineID local 800000090300000000000105",
+          "snmp-server group CAPSTONE v3 priv access 99",
+          f"snmp-server user {SNMP_USER} CAPSTONE v3 auth sha {SNMP_PASS} priv aes 128 {SNMP_PASS}",
+          "snmp-server ifindex persist", "snmp-server trap-source Vlan99",
+          "snmp-server enable traps snmp linkdown linkup",
+          # IOSvL2 no trae los traps port-security/errdisable: los eventos de BPDU Guard,
+          # port-security y DAI llegan al NMS como traps de syslog (nivel warnings o más grave)
+          "snmp-server enable traps bridge newroot topologychange",
+          "snmp-server enable traps stpx root-inconsistency",
+          "snmp-server enable traps syslog", "logging history warnings",
+          f"snmp-server host 132.1.2.5 version 3 priv {SNMP_USER}",
+          "line con 0", " exec-timeout 0 0", " logging synchronous"]
+    return l
+
+
+def macs_sur(ns):
+    """IP -> MAC de los legítimos de la VLAN 10: hosts (propiedad fija del nodo Docker en
+    GNS3) y el gateway (leída en vivo del router)."""
+    macs = {}
+    gw_ip, gw_router, gw_if = SUR_GW
+    out = ssh(f"consola {ns[gw_router]['console']} 'enable' 'show interfaces {gw_if} | i bia' --espera 1.5")
+    import re
+    m = re.search(r"address is ([0-9a-f.]{14})", out)
+    if not m:
+        sys.exit(f"no pude leer la MAC de {gw_router} {gw_if}:\n{out}")
+    macs[gw_ip] = m.group(1)
+    for host in SUR_ACCESO.values():
+        macs[IP_DOCKER[host][0].split("/")[0]] = ns[host]["properties"]["mac_address"]
+    return macs
+
+
+def capa3():
+    """Endurece el sw-Sur en caliente por consola y lo guarda (write memory en su NVRAM)."""
+    pid = proyecto()
+    ns = nodos(pid)
+    macs = macs_sur(ns)
+    for ip, m in macs.items():
+        print(f"  ARP-SUR {ip:13} {mac_cisco(m)}")
+    cmds = ["", "enable", "configure terminal", "no logging console", "no snmp-server enable traps"]
+    cmds += config_sw_sur(macs)
+    cmds += ["logging console", "end", "write memory"]
+    arg = " ".join("'" + c.replace("'", "") + "'" for c in cmds)
+    out = ssh(f"consola {ns['sw-Sur']['console']} {arg} --espera 1")
+    errores = [x for x in out.splitlines() if x.lstrip().startswith("%") and
+               ("Invalid" in x or "Incomplete" in x or "not supported" in x or "Ambiguous" in x)]
+    contexto = []
+    lines = out.splitlines()
+    for i, x in enumerate(lines):
+        if x in errores:
+            contexto.append(" | ".join(lines[max(0, i - 2):i + 1]))
+    print(f"sw-Sur: {len(cmds)} comandos, errores: {len(errores)}")
+    for c in contexto:
+        print("   ", c)
+
+
 def interfaces_docker(ip, gw):
     dir_, pref = ip.split("/")
     mask = ".".join(str((0xffffffff << (32 - int(pref)) >> s) & 255) for s in (24, 16, 8, 0))
@@ -444,4 +549,4 @@ def apagar():
 
 if __name__ == "__main__":
     {"crear": crear, "arrancar": arrancar, "sdn": sdn, "estado": estado, "capa2": capa2,
-     "apagar": apagar}[sys.argv[1]]()
+     "capa3": capa3, "apagar": apagar}[sys.argv[1]]()
