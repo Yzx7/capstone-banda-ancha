@@ -96,7 +96,8 @@ Python 3 con `requests` en la PC, y las imágenes Cisco
 `c7200-adventerprisek9-mz.124-24.T5` e `vios_l2-adventerprisek9-m.03.2017` (**no se
 incluyen**: requieren licencia).
 
-1. **Plantillas** — en la GNS3 VM: construir `gns3/capstone-host/` con `docker build` y
+1. **Plantillas** — en la GNS3 VM: construir `gns3/capstone-host/` con
+   `docker build -t capstone-host:1.1 .` (necesita Internet: apt y la descarga de Chawan) y
    ejecutar `python3 crear_plantillas.py`. Instalar la red de gestión con `gns3/vm/`
    (puente `br-mgmt` 132.1.2.254/24 + NAT).
 2. **Topología** — desde la PC, con `API` apuntando al servidor GNS3:
@@ -108,6 +109,24 @@ incluyen**: requieren licencia).
 3. **NMS** — `bash nms/desplegar.sh` (Prometheus, Grafana, detector, SNMP).
 4. **Experimentos** — en la GNS3 VM: `correr.sh E4 bloquear 240` (DoS), `te.sh T1|T2` y
    `s1.sh` (Capa 2).
+
+### Ver la web desde la consola de los hosts
+
+La imagen `capstone-host` trae **Chawan 0.5.4**, un navegador web de terminal que dibuja
+HTML, CSS y JavaScript. Su configuración (`gns3/capstone-host/chawan.toml`, en
+`/etc/chawan` con `CHA_DIR`) fuerza 256 colores, porque la consola telnet de GNS3 no deja
+detectarlos, sigue el refresco automático y activa JS solo para web-1 y web-2.
+
+```
+cha http://172.20.100.10/                         # portada de web-1 con el monitor en vivo
+cha "http://localhost/server-status?refresh=2"    # en web-1/web-2: workers de Apache cada 2 s
+```
+
+En Chawan, `U` recarga y `q` sale. La portada la genera `roles/web_portada.py`, que se
+ejecuta al arrancar con `ROL=web`. Por SSI muestra la IP del cliente, su zona y el camino
+por la red. El **monitor en vivo** pide `/ping.txt` cada 1 s con timeout de 10 s: verde si
+responde, ámbar con el contador en ms mientras espera y rojo si hay timeout. Los abonados
+simulados (`usuario.py`) piden solo `/` y no ejecutan el JS.
 
 La guía de instalación con cada paso y su captura se genera con
 `python informe_instalacion/guia_capstone.py`.

@@ -8,7 +8,11 @@ sed -i 's/^\(\s*MaxRequestWorkers\s*\).*/\1150/' /etc/apache2/mods-available/mpm
 # Slowloris, así que el ataque funciona igual, pero tras el bloqueo los workers
 # atascados se liberan en <= 60 s en vez de 5 min.
 sed -i "s/^Timeout .*/Timeout ${TIMEOUT:-60}/" /etc/apache2/apache2.conf
-echo "<h1>$(hostname)</h1><p>Capstone Banda Ancha - servidor web</p>" > /var/www/html/index.html
+# Portada (HTML + CSS sin JS, se ve también en Chawan) con SSI para la IP y zona del cliente
+printf '<Directory /var/www/html>\n    Options +Includes\n    AddOutputFilter INCLUDES .html\n</Directory>\n' \
+    > /etc/apache2/conf-available/capstone-ssi.conf
+a2enmod -q include; a2enconf -q capstone-ssi
+python3 /opt/capstone/roles/web_portada.py
 # archivo de 5 MB para las descargas largas del usuario "lento"
 [ -f /var/www/html/grande.bin ] || head -c 5M /dev/urandom > /var/www/html/grande.bin
 apache2ctl start

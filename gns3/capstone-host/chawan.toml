@@ -1,0 +1,17 @@
+# Configuración de Chawan (navegador web de terminal) en capstone-host.
+# La imagen la deja en /etc/chawan/config.toml con ENV CHA_DIR=/etc/chawan.
+
+[buffer]
+# server-status?refresh=N manda "Refresh: N": recargar solo, sin preguntar
+meta-refresh = "always"
+
+[display]
+# La consola de GNS3 pasa por un proxy telnet y la autodetección de color falla
+# (sale en monocromo): forzar 256 colores
+color-mode = "eight-bit"
+
+# JavaScript solo para los servidores web del DC: lo usa el monitor en vivo de la
+# portada (web_portada.py). El resto de sitios queda sin JS, como trae Chawan.
+[siteconf.capstone-web]
+host = '172\.20\.100\.1[01]|localhost'
+scripting = true
