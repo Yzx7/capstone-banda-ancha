@@ -1,5 +1,8 @@
 # Guion: resumen del artículo B1 (≈ 3:30 min)
 
+> ⚠️ **Superado (2026-12-14):** el profe pidió *explicación profunda*. El deck del sitio se amplió a 23 láminas;
+> el guion vigente está en [`B1_profunda/guion.md`](B1_profunda/guion.md). Este queda como versión corta.
+
 Deck: `/presentations/sdn-lrddos-ml` en Sup-rYuriNotes (12 láminas, tecla `N` muestra las notas).
 Artículo: Pérez-Díaz, Amezcua Valdovinos, Choo y Zhu (2020), *IEEE Access* 8, 155859–155872.
 

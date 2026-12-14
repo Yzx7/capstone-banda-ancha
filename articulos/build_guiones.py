@@ -1,6 +1,7 @@
 """Convierte B1/B2/B3_guion.md en PDF compacto con Typst (mismo estilo que expo/guion_completo.typ).
 
 Uso (desde articulos/):  python build_guiones.py        -> B1_guion.pdf, B2_guion.pdf, B3_guion.pdf
+                         python build_guiones.py B1_profunda/guion.md -> B1_profunda/guion.pdf
 No resume nada: cada fila de la tabla pasa a ser una sección con su texto completo.
 """
 import re
@@ -84,7 +85,9 @@ def bloques(lineas):
 def convertir(md: Path) -> Path:
     texto = md.read_text(encoding='utf-8').splitlines()
     titulo = texto[0].lstrip('# ').strip()
-    letra = md.stem.split('_')[0]  # B1, B2, B3
+    profunda = md.parent.name.endswith('_profunda')  # B1_profunda/guion.md
+    letra = md.parent.name.split('_')[0] if profunda else md.stem.split('_')[0]  # B1, B2, B3
+    tipo = 'Explicación en profundidad del artículo' if profunda else 'Resumen del artículo'
     cuerpo = texto[1:]
 
     # Separar: cabecera (antes de la tabla), tabla, secciones "## ..."
@@ -93,18 +96,21 @@ def convertir(md: Path) -> Path:
         if ln.startswith('## '):
             sec = [ln[3:].strip(), []]
             secciones.append(sec)
-        elif sec is not None:
-            sec[1].append(ln)
         elif ln.startswith('|'):
+            # Las filas de láminas cuentan aunque estén dentro de una sección «## Bloque …».
             celdas = [c.strip() for c in ln.strip().strip('|').split('|')]
             if celdas[0] in ('#', '') or set(celdas[0]) <= set('-: '):
                 continue
             filas.append(celdas)
-        else:
+        elif sec is not None:
+            sec[1].append(ln)
+        elif ln.strip() != '---':
             cab.append(ln)
+    # Las secciones que solo envolvían la tabla (quedan vacías) no se repiten.
+    secciones = [s for s in secciones if any(l.strip() and l.strip() != '---' for l in s[1])]
 
     out = [PREAMBULO.format(md=md.name, titulo=titulo.replace('"', "'"),
-                            pie=f'Guion · Resumen del artículo {letra} · Redes de Banda Ancha · Capstone')]
+                            pie=f'Guion · {tipo} {letra} · Redes de Banda Ancha · Capstone')]
     intro = ' '.join(l.strip() for l in cab if l.strip())
     # Encabezado a todo el ancho
     out.append('#place(top, scope: "parent", float: true, clearance: 0.4em)[')
@@ -159,7 +165,7 @@ def main():
     nombres = sys.argv[1:] or ['B1_guion.md', 'B2_guion.md', 'B3_guion.md']
     for n in nombres:
         typ = convertir(AQUI / n)
-        subprocess.run(['typst', 'compile', typ.name], cwd=AQUI, check=True)
+        subprocess.run(['typst', 'compile', typ.name], cwd=typ.parent, check=True)
         print('OK', typ.with_suffix('.pdf').name)
 
 

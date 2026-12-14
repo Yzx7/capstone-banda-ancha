@@ -17,7 +17,7 @@
 #place(top, scope: "parent", float: true, clearance: 0.4em)[
   #align(center)[#text(size: 12.5pt, weight: "bold")[Guion: resumen del artículo B1 (≈ 3:30 min)]]
   #v(-0.2em)
-  #text(size: 7.8pt)[Deck: #raw("/presentations/sdn-lrddos-ml") en Sup\-rYuriNotes (12 láminas, tecla #raw("N") muestra las notas). Artículo: Pérez\-Díaz, Amezcua Valdovinos, Choo y Zhu (2020), _IEEE Access_ 8, 155859–155872.]
+  #text(size: 7.8pt)[\> ⚠️ *Superado (2026\-12\-14):* el profe pidió _explicación profunda_. El deck del sitio se amplió a 23 láminas; \> el guion vigente está en \[#raw("B1_profunda/guion.md")\](B1\_profunda/guion.md). Este queda como versión corta. Deck: #raw("/presentations/sdn-lrddos-ml") en Sup\-rYuriNotes (12 láminas, tecla #raw("N") muestra las notas). Artículo: Pérez\-Díaz, Amezcua Valdovinos, Choo y Zhu (2020), _IEEE Access_ 8, 155859–155872.]
   #table(columns: (auto, 1fr, auto) * 2, inset: (x: 3pt, y: 1.6pt), stroke: 0.4pt + luma(140),
     fill: (_, r) => if r == 0 { luma(220) },
     [*\#*], [*Lámina*], [*Tiempo*], [*\#*], [*Lámina*], [*Tiempo*],

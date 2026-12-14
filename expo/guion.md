@@ -1,21 +1,24 @@
 # Guion — Sustentación del Capstone · Redes de Banda Ancha (semana 16)
 
 > **Docente:** Daniel Díaz Ataucuri · evalúa **informe + presentación + demostración en vivo**.
-> **≈ 21 min:** 15:40 de exposición + 5 min de demo + 20 s de cierre. Luego, preguntas.
+> **≈ 26 min (+ 4 opcionales):** 15:40 de exposición + ≈ 10 min de laboratorio en vivo de la
+> Capa 1 (Gerson) + 20 s de cierre. **Si alcanza el tiempo**, demos cortas de la Capa 2 (Juan David)
+> y la Capa 3 (Tiaggo), 2 min cada una, antes del cierre. Luego, preguntas.
 > Hablan los 3. ~130 palabras/min. El texto en *cursiva* es lo que se dice (de memoria, mirando
 > al profe, no leyendo la pantalla). Todo número sale de [`resumen.md`](resumen.md).
 > Mensaje que el profe debe llevarse: **la red detecta y bloquea el ataque sola, sin un operador en medio.**
 > Numeración = deck del sitio, 21 láminas: `/presentations/capstone-banda-ancha` (tecla `N` muestra
 > el guion corto de cada lámina; tecla `O`, el índice).
 
-| Integrante | Láminas | Tiempo de teoría | En la demo (15:40 – 20:40) |
+| Integrante | Láminas | Tiempo de teoría | En la demo |
 |---|---|---|---|
-| **Gerson** | 1 Portada · 4–11 Topología, funciones, GNS3, detector, E1–E5 · 18 (su conclusión) · 20 Cierre | 0:00–0:30 · 2:40–9:30 · 14:40–15:00 · 20:40–21:00 ≈ **8:00** | Maneja la laptop toda la demo; narra D1, D4 y D6 |
-| **Juan David** | 12–14 Núcleo MPLS/RSVP-TE y SNMPv3 · 17 Límites y trabajo futuro · 18 (su conclusión) | 9:30–12:15 · 14:00–14:40 · 15:00–15:20 ≈ **3:45** | Narra D3: la caída en Grafana |
-| **Tiaggo** | 2–3 Problema y antecedentes · 15–16 Auditoría L2 · 18 (su conclusión) | 0:30–2:40 · 12:15–14:00 · 15:20–15:40 ≈ **4:15** | Narra D2 (el ataque) y D5 (la recuperación) |
+| **Gerson** | 1 Portada · 19 Laboratorio en vivo · 20 Cierre | 0:00–0:30 · demo · cierre ≈ **0:50** de teoría | **Laboratorio de la Capa 1 completo** (D1–D6, ampliado con [`demo_tecnica.md`](demo_tecnica.md) T1–T9): maneja la laptop y narra todo, ≈ 10 min |
+| **Juan David** | 7–11 Detector y E1–E5 · 12–14 Núcleo MPLS/RSVP-TE y SNMPv3 · 18 (conclusiones 1 y 2) | 5:10–12:15 · 14:40–15:20 ≈ **7:45** | **Si alcanza el tiempo:** D7, video por el túnel RSVP-TE (Capa 2) |
+| **Tiaggo** | 2–6 Problema, antecedentes, topología, funciones, GNS3 · 15–16 Auditoría L2 · 17 Límites · 18 (conclusión 3) | 0:30–5:10 · 12:15–14:40 · 15:20–15:40 ≈ **7:25** | **Si alcanza el tiempo:** D8, ataques L2 contra sw-Sur (Capa 3) |
 
-> Si el tiempo se va: **la demo no se recorta.** Se comprime la lámina 6 (solo "22 nodos,
-> todo por scripts"), la 10 (solo el 10 s → 0,11 s) y la 17 (solo los dos límites).
+> Si el tiempo se va: **el laboratorio de la Capa 1 no se recorta.** Primero se omiten D7 y D8;
+> luego se comprime la lámina 6 (solo "22 nodos, todo por scripts"), la 10 (solo el 10 s → 0,11 s)
+> y la 17 (solo los dos límites).
 
 ---
 
@@ -52,9 +55,9 @@ y advierten que los clientes lentos legítimos generan falsos positivos."*
 
 *"Nuestro aporte es llevar esa firma al controlador SDN, que ya tiene contadores por flujo, y
 cerrar el lazo: no solo detectar, sino bloquear automáticamente al atacante. Por eso pusimos un
-usuario lento a propósito, para comprobar que no lo bloqueamos. Le paso a Gerson."*
+usuario lento a propósito, para comprobar que no lo bloqueamos. Ahora, cómo es la red."*
 
-## ⏱️ 4 — Topología híbrida · Gerson (2:40 – 3:50)
+## ⏱️ 4 — Topología híbrida · Tiaggo (2:40 – 3:50)
 
 *"La red tiene cuatro dominios, como un operador real. Al centro, el núcleo MPLS: un anillo de
 cuatro routers C7200 con OSPF, LDP y túneles RSVP-TE. A la izquierda arriba, la zona Norte, de
@@ -68,7 +71,7 @@ entre ONOS y los switches, y SNMP entre el NMS y los routers, viajan por su prop
 el ataque ni la congestión pueden cortar al controlador. Una ACL en los bordes impide que los
 abonados lleguen a esa red."*
 
-## ⏱️ 5 — Funciones y pruebas · Gerson (3:50 – 4:30)
+## ⏱️ 5 — Funciones y pruebas · Tiaggo (3:50 – 4:30)
 
 *"Cada función de esta red tiene un experimento y un número. La auditoría de Capa 2: 5 de 5
 ataques frenados. El monitoreo SNMPv3: 5 equipos en up. El IDS por flujos: detección a los 30
@@ -76,15 +79,15 @@ segundos sin falsos positivos. El núcleo con RSVP-TE: la pérdida del video de 
 gestión con ONOS: el bloqueo automático en el borde. El escenario SDN del que partimos solo tenía
 la última fila."*
 
-## ⏱️ 6 — Implementado en GNS3 · Gerson (4:30 – 5:10)
+## ⏱️ 6 — Implementado en GNS3 · Tiaggo (4:30 – 5:10)
 
 *"Así se ve en GNS3: 22 nodos y 31 enlaces, en una GNS3 VM con 8 vCPU y 18 GB en un servidor
 Proxmox al que entramos por VPN. Todo se construye por scripts contra la API de GNS3, así que es
 reproducible, y se trabajó por capas: cada capa terminó verificada antes de la siguiente. En
 ONOS, la aplicación fwd está configurada para crear un flujo por cada conexión TCP; por defecto
-crea uno por par de MAC. Ese detalle es lo que hace posible el detector."*
+crea uno por par de MAC. Ese detalle es lo que hace posible el detector, que explica Juan David."*
 
-## ⏱️ 7 — El detector: un lazo cerrado con ONOS · Gerson (5:10 – 6:30)
+## ⏱️ 7 — El detector: un lazo cerrado con ONOS · Juan David (5:10 – 6:30)
 
 *"El detector corre en el NMS y cierra un lazo con el controlador. Cada 5 segundos le pide a ONOS
 todos los flujos por la API REST. Para cada conexión al puerto 80 se pregunta tres cosas: ¿está
@@ -99,7 +102,7 @@ registrado en JSON y en Prometheus, y el bloqueo se retira con un solo DELETE."*
 
 > Señalar el lazo en el orden en que se dibuja: GET → firma → POST → drop en acc-N.
 
-## ⏱️ 8 — E1–E3: impacto y detección · Gerson (6:30 – 7:30)
+## ⏱️ 8 — E1–E3: impacto y detección · Juan David (6:30 – 7:30)
 
 *"Medimos con experimentos repetibles. El ataque: 400 conexiones, 50 por segundo, una cabecera
 cada 10 segundos. Sin ataque, los abonados reciben la página en una décima de segundo. Con el
@@ -110,7 +113,7 @@ caducan a los 10 segundos; el otro servidor, no atacado, sigue bien."*
 máximo entre todos los orígenes legítimos: nunca pasa de 34. Lo detectamos a los 30 segundos, y
 no es casualidad: es la edad mínima, 20 segundos, más la siguiente cabecera, 10 segundos."*
 
-## ⏱️ 9 — E4 / E4b: bloqueo y recuperación · Gerson (7:30 – 8:20)
+## ⏱️ 9 — E4 / E4b: bloqueo y recuperación · Juan David (7:30 – 8:20)
 
 *"En modo bloquear, el detector cortó el ataque a los 29,5 segundos, sin bloquear a ningún
 legítimo. Pero miren abajo: el servicio no vuelve al instante; las conexiones bajan por escalones
@@ -123,14 +126,14 @@ unos 200. Con 20 segundos, 60; medimos unos 92. Y con Timeout 20, la mediana del
 respuesta durante el ataque bajó de 10 segundos a 0,11. Conclusión: la red corta el ataque, el
 servidor fija la recuperación. Las dos defensas se complementan."*
 
-## ⏱️ 10 — Lo que ve el abonado · Gerson (8:20 – 8:40)
+## ⏱️ 10 — Lo que ve el abonado · Juan David (8:20 – 8:40)
 
 *"Esto es lo que vive el abonado. Sin defensa, la petición caduca a los 10 segundos durante todo el
 ataque. Con el detector y Timeout 20, vuelve a décimas de segundo: la mediana de los abonados
 durante el ataque bajó de 10 segundos a 0,11. Y ningún legítimo fue bloqueado, tampoco el usuario
 lento."*
 
-## ⏱️ 11 — E5: umbrales y falsos positivos · Gerson (8:40 – 9:30)
+## ⏱️ 11 — E5: umbrales y falsos positivos · Juan David (8:40 – 9:30)
 
 *"¿Por qué 80? Repetir el ataque para cada combinación habría tomado horas, así que grabamos los
 91 ciclos de flujos de E2 y los pasamos por la misma función del detector con 45 combinaciones.
@@ -138,7 +141,7 @@ Hallazgo: bajo ataque, los legítimos también parecen lentos, porque reintentan
 del NMS llegó a 34, muy cerca del umbral inicial de 40. Con N 80, D 20 y T 5 detectamos igual de
 rápido, sin falsos positivos y con un margen de 80 sobre 34, unas 2,3 veces. Si el sondeo se
 espacia a 30 segundos, el máximo legítimo sube a 103: el detector se confunde. Y el usuario
-lento nunca pasó de 7. Juan David sigue con el núcleo."*
+lento nunca pasó de 7. Ahora, el núcleo que une todo esto."*
 
 ## ⏱️ 12 — Núcleo MPLS con ingeniería de tráfico · Juan David (9:30 – 10:30)
 
@@ -188,33 +191,38 @@ frenados, también después de reiniciar el switch."*
 la VLAN 1, incluido el que va al switch de gestión. La LAN de abonados y el plano de gestión eran
 un solo dominio de difusión. Bastó con que el atacante se pusiera una IP de gestión para llegar por
 Capa 2 a la API de ONOS: HTTP 200, sin pasar por ningún router ni por la ACL. Eso es entregar el
-controlador de toda la red SDN. Separar la gestión en la VLAN 99 lo cerró: HTTP 000. Juan David sigue con los límites."*
+controlador de toda la red SDN. Separar la gestión en la VLAN 99 lo cerró: HTTP 000."*
 
-## ⏱️ 17 — Límites y trabajo futuro · Juan David (14:00 – 14:40)
+## ⏱️ 17 — Límites y trabajo futuro · Tiaggo (14:00 – 14:40)
 
 *"Somos claros con los límites. El detector trabaja por IP de origen: un ataque distribuido, con
 cada origen por debajo de 80, no lo activaría. Calibramos con un solo perfil de ataque; Slow POST y
 Slow Read tienen otra firma. Y la red está emulada. Como trabajo futuro: agregar por servidor de
 destino para ataques distribuidos, comparar con un IDS clásico como Suricata, probar la defensa
-durante una falla del núcleo y evaluar mod_reqtimeout. Gerson abre las conclusiones."*
+durante una falla del núcleo y evaluar mod_reqtimeout. Juan David abre las conclusiones."*
 
-## ⏱️ 18 — Conclusiones · Gerson → Juan David → Tiaggo (14:40 – 15:40)
+## ⏱️ 18 — Conclusiones · Juan David → Tiaggo (14:40 – 15:40)
 
-- **Gerson (14:40 – 15:00):** *"Primero: un Slowloris de 33 kilobits tumba un Apache de fábrica y
+- **Juan David (14:40 – 15:00):** *"Primero: un Slowloris de 33 kilobits tumba un Apache de fábrica y
   el monitoreo por caudal no lo ve; hay que mirar conexiones, no volumen. Las estadísticas de flujo
   de ONOS bastan: bloqueo a los 29,5 segundos, sin falsos positivos, con margen de 2,3. Y la
   recuperación la fija el servidor."*
 - **Juan David (15:00 – 15:20):** *"Segundo: RSVP-TE protegió al video, de 48,1 a 0 % de pérdida,
   y ante una falla el corte fue de medio segundo, avisado por un trap SNMPv3 cifrado."*
 - **Tiaggo (15:20 – 15:40):** *"Tercero: un switch de fábrica cayó ante los cinco ataques, y el
-  peor exponía al controlador SDN. Con los controles, los cinco quedaron frenados. Ahora, la demo."*
+  peor exponía al controlador SDN. Con los controles, los cinco quedaron frenados. Ahora Gerson nos
+  muestra la red funcionando en vivo."*
 
 ---
 
-## 🖥️ 19 — DEMOSTRACIÓN EN VIVO (15:40 – 20:40)
+## 🖥️ 19 — LABORATORIO EN VIVO · Capa 1: Gerson (15:40 – ≈ 25:30)
 
 > **Demo técnica ampliada** (Wireshark, scripts, configuración y logs de los nodos, vid-N y atk-L2, con salidas reales): [`demo_tecnica.md`](demo_tecnica.md) · chuleta `demo_tecnica.pdf`.
 
+> **Gerson se queda en la laptop y narra todo el laboratorio de la Capa 1.** D1–D6 es el esqueleto;
+> Gerson lo amplía con [`demo_tecnica.md`](demo_tecnica.md) T1–T9 (topología, OVS/ONOS, Apache, scripts,
+> Wireshark y logs), ≈ 10 min. Juan David y Tiaggo no intervienen aquí: retoman en D7 y D8.
+>
 > **Gerson se queda en la laptop toda la demo.** Ventanas preparadas (ver §0): terminal SSH en la
 > GNS3 VM (`ssh gns3-capstone`) con letra grande, Grafana (fila «Servicio web» + fila «Detector
 > SDN», *Last 15 minutes*, refresco 5 s) y la topología en GNS3. Los comandos ya están en el
@@ -231,9 +239,9 @@ durante una falla del núcleo y evaluar mod_reqtimeout. Gerson abre las conclusi
    `en web-1 sh -c "sed -i 's/^Timeout .*/Timeout 20/' /etc/apache2/apache2.conf && apache2ctl graceful"`.
 5. **Revisar justo antes de exponer** que ningún contenedor Docker perdió sus interfaces (lo que
    tumbó la demo del Lab 09): Stop/Start del nodo si hace falta.
-6. Dejar en el historial, en este orden, los comandos de D1–D6 (abajo).
+6. Dejar en el historial, en este orden, los comandos de D1–D6 y, al final, los de D7 y D8 (abajo).
 
-### D1 · Red normal · Gerson (15:40 – 16:20)
+### D1 · Red normal · Gerson
 *"Esta es la red corriendo ahora: 22 nodos en verde. Un abonado del Norte pide la página a web-1:"*
 ```
 en usu-N1 curl -s -m 10 -o /dev/null -w "HTTP %{http_code} en %{time_total} s\n" http://172.20.100.10/
@@ -241,14 +249,14 @@ en usu-N1 curl -s -m 10 -o /dev/null -w "HTTP %{http_code} en %{time_total} s\n"
 → `HTTP 200 en 0.1 s` aprox. *"Responde en una décima. En Grafana: pocos workers ocupados y el
 tiempo de respuesta abajo."*
 
-### D2 · Lanzar el ataque · Tiaggo narra, Gerson teclea (16:20 – 16:50)
+### D2 · Lanzar el ataque · Gerson
 ```
 en atk-N sh -c "mkdir -p /root/ataques; DURACION=240 setsid ataque > /root/ataques/demo.log 2>&1 &"
 ```
 *"Desde atk-N lanzamos el Slowloris contra web-1: 400 conexiones, 50 por segundo, una cabecera cada
 10 segundos, durante 4 minutos. Es el mismo ataque de los experimentos. Gasta unos 33 kilobits."*
 
-### D3 · La caída en Grafana · Juan David narra (16:50 – 17:40)
+### D3 · La caída en Grafana · Gerson
 *"Miren la fila del servicio web: los workers de web-1 suben a 150, el máximo, y el tiempo de
 respuesta de todos los abonados salta a 10 segundos. web-2, que no es atacado, sigue bien."*
 ```
@@ -256,7 +264,7 @@ en usu-N1 curl -s -m 10 -o /dev/null -w "HTTP %{http_code} en %{time_total} s\n"
 ```
 → `HTTP 000 en 10.0 s` aprox. *"El abonado ya no es atendido: caduca a los 10 segundos."*
 
-### D4 · Bloqueo automático · Gerson (17:40 – 18:30)
+### D4 · Bloqueo automático · Gerson
 *"Nadie ha tocado nada. A los 30 segundos más o menos, el detector debió decidir:"*
 ```
 nms "sudo grep bloqueo /var/log/detector/eventos.jsonl | tail -n 1"
@@ -267,7 +275,7 @@ nms "curl -s -u onos:rocks http://132.1.2.1:8181/onos/v1/acl/rules"
 descarte, que ya está instalada en acc-N, el switch de borde. En Grafana, la fila del detector:
 la curva del atacante cruza el umbral de 80 y el panel de bloqueos se pone en 1."*
 
-### D5 · Recuperación · Tiaggo narra (18:30 – 20:10)
+### D5 · Recuperación · Gerson
 *"Ahora vemos lo que explicamos en E4: las conexiones de web-1 bajan por escalones de unas 150,
 porque Apache espera un Timeout por cada tanda. Con Timeout 20, unos 92 segundos en el experimento.
 Durante la espera, el atacante sigue intentando, pero sus paquetes mueren en el borde, antes del
@@ -277,19 +285,77 @@ en usu-N1 curl -s -m 10 -o /dev/null -w "HTTP %{http_code} en %{time_total} s\n"
 ```
 → `HTTP 200 en 0.1 s` aprox. *"Servicio normal, sin que nadie interviniera."*
 
-### D6 · Dejar limpio · Gerson (20:10 – 20:40)
+### D6 · Dejar limpio · Gerson
 ```
 en atk-N pkill slowhttptest
 nms "curl -s -u onos:rocks -X DELETE http://132.1.2.1:8181/onos/v1/acl/rules"
 ```
-*"Paramos el ataque y retiramos el bloqueo con un solo DELETE. Volvemos a la presentación."*
-→ Alt+Tab al deck, lámina 20.
+*"Paramos el ataque y retiramos el bloqueo con un solo DELETE."* Si queda tiempo: *"Juan David
+les muestra el núcleo."* → D7. Si no: *"Volvemos a la presentación."* → Alt+Tab al deck, lámina 20.
+
+### D7 · (Si alcanza el tiempo) Capa 2: video por el túnel RSVP-TE · Juan David narra (≈ 2:00)
+
+> Guion completo y salidas esperadas: [`demo_tecnica.md`](demo_tecnica.md) **T10** (sin S1).
+> Gerson teclea desde el historial; Juan David señala la pantalla. Antes: *Start capture* en **PE-Norte ↔ P1**.
+
+**Consola de PE-Norte** (GUI → doble clic):
+```
+enable
+terminal length 0
+show mpls traffic-eng tunnels brief | include VIDEO
+show ip route 172.20.100.20
+show mpls traffic-eng tunnels Tunnel0 | include State:|Explicit Route|OutLabel
+show ip rsvp reservation
+```
+En VM-1:
+```
+en srv-video tail -3 /var/log/iperf3.log
+```
+*"vid-N manda un video de 1 megabit a srv-video todo el tiempo. La ruta /32 del servidor de video
+sale por el Tunnel0, con la ruta explícita por P1, la etiqueta que muestre OutLabel (hoy 16) y 1,5 megabits reservados. En
+srv-video llega 1 megabit con 0 % de pérdida. En Wireshark, el video viaja con esa misma etiqueta MPLS
+y RSVP refresca la reserva con PATH y RESV. Es lo que en T2 nos dio 0 % de pérdida bajo congestión."*
+
+### D8 · (Si alcanza el tiempo) Capa 3: ataques L2 contra sw-Sur · Tiaggo narra (≈ 2:00)
+
+> Guion completo y salidas esperadas: [`demo_tecnica.md`](demo_tecnica.md) **T11** (A1, A4 y A0).
+> Gerson teclea desde el historial; Tiaggo señala la pantalla. Antes: *Start capture* en **sw-Sur ↔ atk-L2**.
+
+VM-1:
+```
+en atk-L2 ataque-l2 arp --segundos 12
+```
+**Consola de sw-Sur** (GUI → doble clic):
+```
+enable
+terminal length 0
+show ip arp inspection statistics vlan 10
+show logging | include SW_DAI
+```
+VM-1:
+```
+en atk-L2 ataque-l2 macflood --tramas 1000
+```
+Consola de sw-Sur:
+```
+show port-security interface Gi0/3
+```
+VM-1:
+```
+en atk-L2 sh -c 'ip addr add 132.1.2.250/24 dev eth0; curl -s -m 6 -o /dev/null -w "API ONOS: HTTP %{http_code}\n" -u onos:rocks http://132.1.2.1:8181/onos/v1/devices; ip addr del 132.1.2.250/24 dev eth0'
+```
+*"La zona Sur no es SDN: la defiende el propio switch. ARP spoofing: DAI descarta todas las
+respuestas falsas y la víctima sigue viendo la MAC real del gateway. MAC flooding: mil
+violaciones y ninguna MAC nueva en la tabla; el puerto sigue arriba. Y el hallazgo A0: el atacante
+se pone una IP de gestión e intenta llegar a la API de ONOS: HTTP 000, ya no llega. Volvemos a la
+presentación."* → Alt+Tab al deck, lámina 20.
 
 ### Plan B (si algo no sale en 15 s, nadie depura delante del profe)
 
 - **No hay VPN / la VM no responde:** Gerson: *"Tenemos la misma prueba grabada"* → video de la
   demo (pendiente de grabar, ver `TODO.md`). Sin video: tecla **Fin** → lámina 21 (anexo:
   Grafana durante E2/E4/E4b) y narrar D1–D5 sobre ella; luego las gráficas de las láminas 8, 9 y 10.
+  D7 y D8 se omiten.
 - **El ataque no tumba web-1:** revisar `en atk-N cat /root/ataques/demo.log`; si `slowhttptest`
   no arrancó, relanzar D2 una vez.
 - **No aparece el bloqueo a los 60 s:** `nms "systemctl is-active detector"`; si está caído,
@@ -297,7 +363,7 @@ nms "curl -s -u onos:rocks -X DELETE http://132.1.2.1:8181/onos/v1/acl/rules"
   historial"*; si no, plan B.
 - **Un nodo Docker sin interfaces:** Stop/Start en GNS3 y repetir el paso.
 
-## 20 — Cierre · Gerson (20:40 – 21:00)
+## 20 — Cierre · Gerson (al terminar la demo)
 
 > La lámina 21 (anexo) no se expone: es el respaldo del plan B.
 
@@ -309,17 +375,19 @@ atentos a sus preguntas."*
 
 ## ❓ Preguntas probables
 
+> Las preguntas del detector las toma Juan David porque las expuso. Si se traba, completa Gerson.
+
 | Pregunta | Quién | Respuesta corta |
 |---|---|---|
 | ¿Por qué no basta un umbral de caudal? | Tiaggo | El ataque usó 33 kbit/s, casi 8 veces menos que el enlace de 256 kbit/s del usuario lento. Por volumen es un abonado más; por conexiones es evidente (más de 330 lentas frente a 34). |
-| ¿Por qué tarda 30 s en detectar? ¿Se puede bajar? | Gerson | t ≈ D + intervalo de cabeceras = 20 + 10. Con D = 10 s y N = 40 el barrido da falso positivo en el NMS (máx. legítimo 49). Bajar D cuesta falsos positivos. |
-| ¿Por qué N = 80 si el ataque tiene 400? | Gerson | Bajo ataque, los legítimos llegan a 34 «lentas» por los cierres reintentados. 80 deja un margen de 2,3 sin perder velocidad de detección. |
-| ¿Por qué el servicio no vuelve apenas se bloquea? | Gerson | Hay 400 conexiones para 150 workers; el resto espera en la cola del kernel y cada tanda tarda un `Timeout`: ⌈400/150⌉ × `Timeout`. La red no puede vaciar las colas de Apache. |
+| ¿Por qué tarda 30 s en detectar? ¿Se puede bajar? | Juan David | t ≈ D + intervalo de cabeceras = 20 + 10. Con D = 10 s y N = 40 el barrido da falso positivo en el NMS (máx. legítimo 49). Bajar D cuesta falsos positivos. |
+| ¿Por qué N = 80 si el ataque tiene 400? | Juan David | Bajo ataque, los legítimos llegan a 34 «lentas» por los cierres reintentados. 80 deja un margen de 2,3 sin perder velocidad de detección. |
+| ¿Por qué el servicio no vuelve apenas se bloquea? | Juan David | Hay 400 conexiones para 150 workers; el resto espera en la cola del kernel y cada tanda tarda un `Timeout`: ⌈400/150⌉ × `Timeout`. La red no puede vaciar las colas de Apache. |
 | ¿Por qué no usaron `mod_reqtimeout`? | Gerson | Se usó `Timeout` porque permite modelar la recuperación con una fórmula simple; `mod_reqtimeout` queda como trabajo futuro. En el caso sin defensa se desactivó (Ubuntu lo trae activo). |
-| ¿Y un ataque distribuido? | Gerson | Es el límite principal: el detector agrupa por IP de origen. Trabajo futuro: agregar también por servidor de destino. |
+| ¿Y un ataque distribuido? | Tiaggo | Es el límite principal: el detector agrupa por IP de origen. Trabajo futuro: agregar también por servidor de destino. |
 | ¿Dónde está el IDS que pide el sílabo? | Gerson | `detector.py` es un IDS por flujos de OpenFlow, con respuesta automática. Suricata con espejo de puerto queda como trabajo futuro, para compararlos. |
 | ¿En qué se diferencia de un dashboard de monitoreo? | Gerson | El monitoreo mira; nuestro sistema decide y actúa: detecta y bloquea por la API de ONOS sin intervención humana. Grafana es solo la evidencia. |
-| ¿Por qué la gestión fuera de banda? | Gerson | Para que el ataque o la congestión no corten OpenFlow ni SNMP. Si el canal de control pasa por el plano de datos atacado, el controlador queda ciego justo cuando hace falta. |
+| ¿Por qué la gestión fuera de banda? | Tiaggo | Para que el ataque o la congestión no corten OpenFlow ni SNMP. Si el canal de control pasa por el plano de datos atacado, el controlador queda ciego justo cuando hace falta. |
 | ¿Cómo distingue al usuario lento? | Tiaggo | Tiene conexiones largas, pero pocas y con respuesta del servidor. Nunca pasó de 7 conexiones lentas. |
 | ¿Por qué el IGP no va por P1? | Juan David | Costos: por PE-Sur 5 + 5 = 10, por P1 10 + 10 = 20. OSPF elige el menor; forzamos el conflicto a propósito. |
 | ¿Por qué mejora también la carga en T2? | Juan David | Porque el video deja de compartir el tramo de 2 Mbit/s: la carga recibida sube de ≈ 1,5 a ≈ 1,9 Mbit/s. |
@@ -327,4 +395,4 @@ atentos a sus preguntas."*
 | En S1, ¿cuánto tardó el túnel en cambiar? | Juan David | El corte que sufrió el video fue de ≈ 0,5 s (44 paquetes de 5180, todos en el mismo segundo, justo tras el *shutdown*). Los 8,1 s de la captura 59 no son el corte: es lo que tarda el script en *ver* el cambio consultando por consola (sondeo); el tráfico ya iba por la opción dinámica mucho antes. |
 | ¿Por qué A0 es el más grave? | Tiaggo | Porque entrega el controlador de toda la red SDN: con la API de ONOS se puede reprogramar cualquier switch. Y saltaba la ACL de los routers porque iba por Capa 2. |
 | ¿Por qué *restrict* y no *shutdown* en port-security? | Tiaggo | Para no dejar sin servicio al abonado legítimo: descarta y cuenta las tramas con otra MAC sin apagar el puerto. |
-| ¿Es reproducible? | Gerson | Sí: todo se construye por scripts contra la API de GNS3 (`build_project.py`), por capas, y se probó un ciclo completo de apagado y reinicio. |
+| ¿Es reproducible? | Tiaggo | Sí: todo se construye por scripts contra la API de GNS3 (`build_project.py`), por capas, y se probó un ciclo completo de apagado y reinicio. |

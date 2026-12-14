@@ -414,6 +414,7 @@ def crear():
         if plant == "cloud":
             j(requests.post(f"{API}/projects/{pid}/nodes", json={
                 "name": nombre, "node_type": "cloud", "compute_id": "local", "x": x, "y": y,
+                "symbol": ":/symbols/classic/cloud.svg",
                 "properties": {"ports_mapping": [{"interface": "br-mgmt", "name": "br-mgmt",
                                                   "port_number": 0, "type": "ethernet"}]}}))
             continue

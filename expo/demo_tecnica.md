@@ -24,7 +24,9 @@ configuración de los nodos, los scripts, Wireshark en el cable y los logs de re
 en este orden: S1 → T11 → T10 → T4 (solo `/etc/default/detector` y la condición `if`).
 
 **Dónde se corre cada cosa.**
-- **VM** = terminal con `ssh gns3-capstone` (los atajos `en`, `nms` y `consola` ya están en el bashrc).
+- **VM** = terminal con `ssh gns3-capstone` (los atajos `en` y `nms` ya están en el bashrc).
+- **Consola de X** = en la GUI, doble clic en el router o switch X y teclear los comandos IOS tal cual, uno por línea.
+  Al abrir cada consola por primera vez: `enable` y `terminal length 0` (para que no se corte con `--More--`).
   Se pueden abrir dos: **VM-1** para los comandos y **VM-2** para el `tail -f` del detector.
 - **GUI** = GNS3 con el proyecto abierto.
 - **WS** = Wireshark, que GNS3 abre al iniciar la captura de un enlace.
@@ -42,7 +44,7 @@ Credenciales que aparecen en pantalla: ONOS `onos/rocks` y Grafana `admin/capsto
    application* (así se abre Wireshark solo).
 4. Deja preparadas las ventanas: GNS3, VM-1 y VM-2 con letra grande, Grafana (filas «Servicio web» y
    «Detector SDN», *Last 15 minutes*, refresco 5 s) y la carpeta `expo/pcap/` (es el plan B).
-5. En VM-1, carga el historial con los comandos de T2–T11 en orden, para recuperarlos con ↑.
+5. En VM-1, carga el historial con los comandos de VM de T2–T11 en orden, para recuperarlos con ↑. Los comandos IOS de las consolas de routers y switches se teclean a mano.
 
 ---
 
@@ -141,18 +143,19 @@ HTTP 200 en 0.075502 s
 
 ## T4 · Los scripts (VM-1 · 1:30; recortable)
 
-**Decir:** «El ataque es slowhttptest en modo Slowloris.»
+**Decir:** «El ataque es slowhttptest en modo Slowloris. El script `ataque` lo lanza y muestra un latido en pantalla.»
 ```
-en atk-N tail -2 /usr/local/bin/ataque
+en atk-N grep slowhttptest /usr/local/bin/ataque
 ```
 ```
-exec slowhttptest -H -c "$CON" -r 50 -i 10 -x 24 -p 3 -l "${DURACION:-600}" \
-     -u "http://$OBJ/" -g -o "/root/ataques/slowloris_$(date +%H%M%S)"
+slowhttptest -H -c "$CON" -r 50 -i 10 -x 24 -p 3 -l "$DUR" \
+    -u "http://$OBJ/" -g -o "$REP" > "$OUT" 2>&1 &
 ```
 **Señalar:**
 - `-H` es Slowloris: cabeceras sin terminar;
 - `-c 400` conexiones, abiertas a `-r 50` por segundo;
-- `-i 10`: una cabecera de relleno cada 10 s, de hasta `-x 24` bytes.
+- `-i 10`: una cabecera de relleno cada 10 s, de hasta `-x 24` bytes;
+- corre en segundo plano y un bucle imprime cada 5 s cuántas conexiones mantiene (medidas con `ss`), hasta Ctrl+C.
 
 **Decir:** «El detector corre en el NMS. Cada 5 s le pide a ONOS sus flujos, porque `fwd` crea un flujo por cada
 conexión TCP, y aplica la firma *low-and-slow*.»
@@ -190,12 +193,14 @@ El detector no toca los switches: es ONOS quien instala la regla.
    ```
    nms "sudo tail -n 0 -f /var/log/detector/eventos.jsonl"
    ```
-4. **VM-1**, para lanzar el ataque (240 s):
+4. **Ventana del atacante** — en la GUI, doble clic en **atk-N** para abrir su consola y lanza el ataque en primera plana:
    ```
-   en atk-N sh -c "mkdir -p /root/ataques; DURACION=240 setsid ataque > /root/ataques/demo.log 2>&1 &"
+   ataque
    ```
+   La consola queda mostrando un **latido cada 5 s** con los segundos transcurridos y las conexiones que mantiene abiertas (`ss`), y el estado del servicio en la víctima. **Déjala a la vista y no la cierres:** corre hasta que la pares con **Ctrl+C** en T9. Así sabes en todo momento que el ataque sigue vivo, y **VM-1 queda libre** para T6–T8.
+   > Si no se puede abrir la consola del nodo, desde VM-1: `en atk-N pkill slowhttptest` para parar, y el ataque se puede lanzar con `en atk-N sh -c "setsid ataque >/root/ataques/demo.log 2>&1 &"` (sin latido a la vista).
 
-**Decir:** «Desde atk-N lanzamos 400 conexiones lentas contra web-1. Desde ahora, nadie toca nada.»
+**Decir:** «Desde atk-N lanzamos 400 conexiones lentas contra web-1. La consola del atacante nos dice que siguen abiertas. Desde ahora, nadie toca nada.»
 
 *(Las capturas también se pueden abrir por la API: `POST /v2/projects/{pid}/links/{lid}/start_capture`. Así se
 sacaron los pcaps de respaldo.)*
@@ -335,7 +340,7 @@ sale del atacante, no lo que va hacia él.»
 
 **VM-1:**
 ```
-en atk-N sh -c 'sed "s/\x1b\[[0-9;]*m//g" /root/ataques/demo.log' | grep -E "status on|^connected|service available" | tail -3
+en atk-N sh -c 'sed "s/\x1b\[[0-9;]*m//g" /root/ataques/ultimo.out' | grep -E "status on|^connected|service available" | tail -3
 ```
 Evolución real, resumida:
 ```
@@ -363,8 +368,9 @@ vuelve a ser atendido.»
 
 ## T9 · Dejar limpio (VM-1 + GUI · 0:20)
 
+En la **consola del atacante**, `Ctrl+C`: imprime `detenido a los Xs` y para slowhttptest. Luego, en VM-1:
 ```
-en atk-N pkill slowhttptest
+en atk-N pkill slowhttptest     # por si quedó algo suelto
 nms "curl -s -u onos:rocks -X DELETE http://132.1.2.1:8181/onos/v1/acl/rules -w 'DELETE %{http_code}\n'"
 nms "curl -s -u onos:rocks http://132.1.2.1:8181/onos/v1/acl/rules"
 ```
@@ -383,8 +389,19 @@ y PE-DC lo llevamos por un túnel RSVP-TE que reserva 1,5 Mbit/s y pasa por P1.�
 
 Antes de empezar, en la GUI: *Start capture* en **PE-Norte ↔ P1**.
 
+> ⚠️ **La etiqueta no es fija.** Cada vez que el túnel se vuelve a señalizar (un corte S1, un `reoptimize`, un reinicio)
+> P1 asigna otra. Las salidas de abajo son del 2026-12-08 (**17**); desde la prueba de S1 del 2026-12-11 es **16**.
+> Lee la que muestre `OutLabel` y di **esa** en P1 y en Wireshark.
+
+
+**Consola de PE-Norte:**
 ```
-consola 5006 'enable' 'terminal length 0' 'show mpls traffic-eng tunnels brief | include VIDEO' 'show ip route 172.20.100.20' 'show mpls traffic-eng tunnels Tunnel0 | include State:|Explicit Route|OutLabel' 'show ip rsvp reservation' --espera 2
+enable
+terminal length 0
+show mpls traffic-eng tunnels brief | include VIDEO
+show ip route 172.20.100.20
+show mpls traffic-eng tunnels Tunnel0 | include State:|Explicit Route|OutLabel
+show ip rsvp reservation
 ```
 ```
 VIDEO PE-Norte -> PE-DC (srv...  10.255.255.3     -         Gi1/0     up/up
@@ -400,18 +417,21 @@ To            From          Pro DPort Sport Next Hop      I/F      Fi Serv BPS
 ```
 **Señalar:**
 - la /32 del servidor de video sale por `Tunnel0`;
-- el túnel usa la ruta explícita `VIA-P1` y sale por Gi1/0 con la **etiqueta 17**;
+- el túnel usa la ruta explícita `VIA-P1` y sale por Gi1/0 con la **etiqueta que diga `OutLabel`** (hoy 16);
 - la reserva es de 1500K.
 
+**Consola de P1:**
 ```
-consola 5007 'enable' 'terminal length 0' 'show mpls forwarding-table' --espera 2
+enable
+terminal length 0
+show mpls forwarding-table
 ```
 ```
 Local  Outgoing      Prefix            Bytes Label   Outgoing   Next Hop
 17     Pop Label     10.255.255.1 0 [15]   \
                                        6838376892    Gi2/0      10.0.23.2
 ```
-**Señalar:** P1 recibe la etiqueta 17, hace *pop* y lo entrega hacia PE-DC. Por ahí han pasado ~6,8 GB de video.
+**Señalar:** P1 recibe esa misma etiqueta, hace *pop* y lo entrega hacia PE-DC. Por ahí han pasado ~6,8 GB de video.
 
 ```
 en srv-video tail -3 /var/log/iperf3.log
@@ -431,14 +451,18 @@ en srv-video tail -3 /var/log/iperf3.log
   10.255.255.1 → 10.255.255.3  RSVP PATH  SESSION: IPv4-LSP, Destination 10.255.255.3, Tunnel ID 0 ... LSP ID: 15
   ```
 
-**Decir:** «En el cable no viaja IP «desnudo»: el video lleva la etiqueta 17 que vimos en la tabla. RSVP refresca la
+**Decir:** «En el cable no viaja IP «desnudo»: el video lleva la etiqueta que vimos en la tabla. RSVP refresca la
 reserva con PATH de ida y RESV de vuelta.»
 
 ### S1 · (Opcional) Corte de un enlace bajo el túnel (+1:00)
 
+**Consola de PE-Norte** (la misma de T10):
 ```
-consola 5006 'enable' 'configure terminal' 'interface GigabitEthernet1/0' 'shutdown' 'end' --espera 0.5
-consola 5006 'enable' 'terminal length 0' 'show mpls traffic-eng tunnels Tunnel0 | include State:|Explicit Route|OutLabel' --espera 2
+configure terminal
+interface GigabitEthernet1/0
+shutdown
+end
+show mpls traffic-eng tunnels Tunnel0 | include State:|Explicit Route|OutLabel
 ```
 ```
 %LDP-5-NBRCHG: LDP Neighbor 10.255.255.2:0 (1) is DOWN (Interface not operational)
@@ -446,6 +470,7 @@ consola 5006 'enable' 'terminal length 0' 'show mpls traffic-eng tunnels Tunnel0
   OutLabel : GigabitEthernet2/0, 23
       Explicit Route: 10.0.14.2 10.0.34.2 10.0.34.1 10.255.255.3
 ```
+En VM-1:
 ```
 en srv-video sh -c 'grep -E "\(([1-9][0-9]*(\.[0-9]+)?)%\)" /var/log/iperf3.log | tail -2'
 nms "sudo tr -d '\000' < /var/log/snmptraps.log" | grep -a -A3 "1\.1\.5\.3$" | tail -4
@@ -465,10 +490,20 @@ iso.3.6.1.2.1.2.2.1.2.3 = STRING: "GigabitEthernet1/0"
 
 **Restaurar (obligatorio).** Se espera unos 30 s a que la TE-DB vuelva a ver el enlace y se reoptimizan los
 dos túneles. Si todavía dice `dynamic`, se repite la reoptimización a los 20 s.
+**Consola de PE-Norte:**
 ```
-consola 5006 'enable' 'configure terminal' 'interface GigabitEthernet1/0' 'no shutdown' 'end' --espera 0.5
-consola 5006 'enable' 'mpls traffic-eng reoptimize Tunnel0' 'show mpls traffic-eng tunnels Tunnel0 | include State:' --espera 3
-consola 5008 'enable' 'mpls traffic-eng reoptimize Tunnel1' 'show mpls traffic-eng tunnels Tunnel1 | include State:' --espera 3
+configure terminal
+interface GigabitEthernet1/0
+no shutdown
+end
+mpls traffic-eng reoptimize Tunnel0
+show mpls traffic-eng tunnels Tunnel0 | include State:
+```
+**Consola de PE-DC:**
+```
+enable
+mpls traffic-eng reoptimize Tunnel1
+show mpls traffic-eng tunnels Tunnel1 | include State:
 ```
 → `State: explicit path option 1 is active` en los dos túneles. Hoy Tunnel0 volvió a los ~90 s del `no shutdown`
 y Tunnel1 necesitó una reoptimización más.
@@ -486,10 +521,17 @@ Antes de empezar, en la GUI: *Start capture* en **sw-Sur ↔ atk-L2**.
 separación de la VLAN de gestión.»
 
 **A1 · ARP spoofing**, que dura 12 s:
+En VM-1:
 ```
 en atk-L2 ataque-l2 arp --segundos 12
 en usu-S1 sh -c 'ping -c1 -W1 172.20.2.1 >/dev/null; ip neigh show 172.20.2.1'
-consola 5030 'enable' 'terminal length 0' 'show ip arp inspection statistics vlan 10' 'show logging | include SW_DAI' --espera 2
+```
+**Consola de sw-Sur:**
+```
+enable
+terminal length 0
+show ip arp inspection statistics vlan 10
+show logging | include SW_DAI
 ```
 ```
 {"ataque": "arp", "tramas": 24, "atacante": "02:42:5e:3c:9f:00", "victima": ["172.20.2.11", ...], "gw": ["172.20.2.1", "ca:04:56:ae:00:08"]}
@@ -515,9 +557,15 @@ arp.opcode==2 && eth.src==02:42:5e:3c:9f:00
 del atacante, pero el switch no las deja pasar.»
 
 **A4 · MAC flooding** (1000 MAC aleatorias en 3 s):
+En VM-1:
 ```
 en atk-L2 ataque-l2 macflood --tramas 1000
-consola 5030 'enable' 'terminal length 0' 'show port-security interface Gi0/3' 'show logging | include PORT_SECURITY' 'show interfaces status | include Gi0/3' --espera 2
+```
+**Consola de sw-Sur** (la misma de A1):
+```
+show port-security interface Gi0/3
+show logging | include PORT_SECURITY
+show interfaces status | include Gi0/3
 ```
 ```
 Port Status                : Secure-up
