@@ -11,7 +11,7 @@ ssh gns3-capstone "$NMS 'set -e; cd ~/nms
   sudo mkdir -p /opt/detector && sudo cp detector/detector.py detector/apache_status.py /opt/detector/
   [ -f /etc/default/detector ] || sudo cp detector/detector.env /etc/default/detector
   sudo cp detector/detector.service detector/apache-status.service /etc/systemd/system/ && sudo systemctl daemon-reload
-  sudo systemctl enable --now apache-status
+  sudo systemctl enable apache-status detector && sudo systemctl restart apache-status detector
   sudo cp snmp/snmptrapd.conf /etc/snmp/snmptrapd.conf && sudo mkdir -p /etc/systemd/system/snmptrapd.service.d
   sudo cp snmp/snmptrapd-override.conf /etc/systemd/system/snmptrapd.service.d/override.conf
   sudo systemctl disable --now snmptrapd.socket 2>/dev/null; sudo systemctl daemon-reload && sudo systemctl add-wants multi-user.target snmptrapd.service && sudo systemctl restart snmptrapd  # la unidad de Ubuntu es «static»: enable no la arranca al boot

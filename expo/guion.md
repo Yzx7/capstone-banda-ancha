@@ -238,7 +238,9 @@ durante una falla del núcleo y evaluar mod_reqtimeout. Juan David abre las conc
 4. web-1 con `Timeout 20` para que la recuperación se vea en ≈ 1,5 min (con 60 tarda ≈ 3–4 min):
    `en web-1 sh -c "sed -i 's/^Timeout .*/Timeout 20/' /etc/apache2/apache2.conf && apache2ctl graceful"`.
 5. **Revisar justo antes de exponer** que ningún contenedor Docker perdió sus interfaces (lo que
-   tumbó la demo del Lab 09): Stop/Start del nodo si hace falta.
+   tumbó la demo del Lab 09): Stop/Start del nodo si hace falta. Y que **sw-Sur no pierda
+   paquetes**: `en usu-S1 ping -c 30 -i 0.3 -q 172.20.2.66` debe dar 0 %; si pierde (pasó tras
+   un arranque el 2026-12-14, 10–30 %), Stop/Start de sw-Sur y esperar ~2 min.
 6. Dejar en el historial, en este orden, los comandos de D1–D6 y, al final, los de D7 y D8 (abajo).
 
 ### D1 · Red normal · Gerson

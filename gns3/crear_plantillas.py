@@ -5,9 +5,12 @@
 
 Se ejecuta dentro de la GNS3 VM (solo usa la librería estándar). Si una plantilla con
 el mismo nombre ya existe, la borra y la vuelve a crear, así el resultado siempre
-coincide con este archivo.
+coincide con este archivo. Si el servidor tiene `auth = True`, toma el usuario y la
+contraseña de las variables GNS3_USER y GNS3_PASS.
 """
+import base64
 import json
+import os
 import sys
 import urllib.request
 
@@ -18,6 +21,9 @@ def req(metodo, ruta, datos=None):
     cuerpo = json.dumps(datos).encode() if datos is not None else None
     r = urllib.request.Request(API + ruta, data=cuerpo, method=metodo,
                                headers={"Content-Type": "application/json"})
+    if os.environ.get("GNS3_USER"):
+        par = f"{os.environ['GNS3_USER']}:{os.environ.get('GNS3_PASS', '')}"
+        r.add_header("Authorization", "Basic " + base64.b64encode(par.encode()).decode())
     with urllib.request.urlopen(r) as resp:
         txt = resp.read()
         return json.loads(txt) if txt else None

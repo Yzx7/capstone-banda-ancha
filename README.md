@@ -67,7 +67,10 @@ Los datos crudos están en [`resultados/`](resultados/).
 | 0 | Base: red de gestión, imágenes y plantillas GNS3 | ✅ |
 | 1 | Núcleo IP + SDN + detección y mitigación de DoS (E1–E5) | ✅ |
 | 2 | MPLS LDP + RSVP-TE + SNMPv3 con traps (T1, T2, S1) | ✅ |
-| 3 | Zona Sur L2 endurecida y auditada con ataques reales | En curso |
+| 3 | Zona Sur L2 endurecida y auditada con ataques reales (A0–A4) | ✅ |
+
+Proyecto terminado. El laboratorio se desmontó el 2026-12-24, tras comprobar que se reconstruye
+desde cero con [`REPLICAR.md`](REPLICAR.md).
 
 El plan completo, el direccionamiento y la configuración por equipo están en [`PLAN.md`](PLAN.md).
 
@@ -77,11 +80,11 @@ El plan completo, el direccionamiento y la configuración por equipo están en [
 informes/                informes en PDF: avance 01, informe final y guía de instalación
 gns3/                    topología como código
   crear_plantillas.py    plantillas GNS3 por API (se ejecuta en la GNS3 VM)
-  build_project.py       crea, arranca y configura el proyecto (crear|arrancar|sdn|capa2|estado)
+  build_project.py       crea, arranca y configura el proyecto (crear|arrancar|sdn|capa2|capa3|estado|apagar)
   rotular.py             rótulos de direcciones, costos OSPF y túneles en el lienzo
   capstone-host/         imagen Docker de los hosts (Apache, slowhttptest, iperf3…) y sus roles
   nms-seed/              cloud-init del NMS (Ubuntu 22.04)
-  vm/                    servicios de la GNS3 VM (NAT de gestión, publicación de las GUI)
+  vm/                    instalar_vm.sh y servicios de la GNS3 VM (puente y NAT, GUI en la VPN)
 nms/                     Prometheus, Grafana, detector, SNMP y scripts de experimentos
 resultados/              CSV/logs de los experimentos y generador de gráficas
 informe_instalacion/     guía paso a paso: capturas crudas, anotadas y generador del .docx
@@ -97,16 +100,10 @@ Python 3 con `requests` en la PC, y las imágenes Cisco
 `c7200-adventerprisek9-mz.124-24.T5` e `vios_l2-adventerprisek9-m.03.2017` (**no se
 incluyen**: requieren licencia).
 
-1. **Plantillas** — en la GNS3 VM: construir `gns3/capstone-host/` con
-   `docker build -t capstone-host:1.1 .` (necesita Internet: apt y la descarga de Chawan) y
-   ejecutar `python3 crear_plantillas.py`. Instalar la red de gestión con `gns3/vm/`
-   (puente `br-mgmt` 132.1.2.254/24 + NAT).
-2. **Topología** — desde la PC, con `API` apuntando al servidor GNS3:
-   ```
-   python gns3/build_project.py crear      # nodos, enlaces y startup-config (CAPA = 2)
-   python gns3/build_project.py arrancar
-   python gns3/build_project.py sdn        # OVS → ONOS y reenvío por conexión
-   ```
+Guía completa, con verificación y fallos conocidos: **[`REPLICAR.md`](REPLICAR.md)**. En resumen:
+
+1. **Base** — copiar las imágenes Cisco y ejecutar `gns3/vm/instalar_vm.sh` en la GNS3 VM.
+2. **Topología** — desde la PC: `python gns3/build_project.py crear`, `arrancar` y `capa3`.
 3. **NMS** — `bash nms/desplegar.sh` (Prometheus, Grafana, detector, SNMP).
 4. **Experimentos** — en la GNS3 VM: `correr.sh E4 bloquear 240` (DoS), `te.sh T1|T2` y
    `s1.sh` (Capa 2).

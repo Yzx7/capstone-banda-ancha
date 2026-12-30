@@ -1,0 +1,3 @@
+#!/bin/sh
+# nms comando...  -> ejecuta en el NMS (132.1.2.5) por SSH con llave
+exec ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR ubuntu@132.1.2.5 "$@"

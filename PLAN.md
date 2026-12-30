@@ -3,6 +3,8 @@
 **Curso:** Redes de Banda Ancha (Díaz Ataucuri)
 **Sustentación:** semana 16 (7–12 dic) · **Laboratorio:** VM `gns3-capstone` (GNS3 VM) en un servidor Proxmox, por VPN
 
+> **2026-12-24:** proyecto terminado y VM eliminada. Para rehacerlo: [`REPLICAR.md`](REPLICAR.md).
+
 **Estado (2026-12-02):** Capas 0–3 terminadas (E1–E5, T1/T2, S1, A0–A4); siguen los entregables (Capa 5) y, si sobra tiempo, la Capa 4.
 
 | Fase de infraestructura | Estado |
