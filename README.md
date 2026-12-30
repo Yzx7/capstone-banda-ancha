@@ -74,6 +74,7 @@ El plan completo, el direccionamiento y la configuración por equipo están en [
 ## Estructura del repositorio
 
 ```
+informes/                informes en PDF: avance 01, informe final y guía de instalación
 gns3/                    topología como código
   crear_plantillas.py    plantillas GNS3 por API (se ejecuta en la GNS3 VM)
   build_project.py       crea, arranca y configura el proyecto (crear|arrancar|sdn|capa2|estado)
@@ -129,7 +130,10 @@ responde, ámbar con el contador en ms mientras espera y rojo si hay timeout. Lo
 simulados (`usuario.py`) piden solo `/` y no ejecutan el JS.
 
 La guía de instalación con cada paso y su captura se genera con
-`python informe_instalacion/guia_capstone.py`.
+`python informe_instalacion/guia_capstone.py`. En PDF están la
+[guía de instalación](informes/guia_instalacion.pdf), el
+[informe final](informes/informe_final.pdf) y el [avance 01](informes/avance_01.pdf), con la
+portada sin datos personales (`python tools/informes_publicos.py`).
 
 > La URL del servidor GNS3 se toma de la variable `GNS3_API` (o de `privado/entorno.json`,
 > fuera del repo); la IP de la VPN de `gns3/vm/` es un ejemplo. Las contraseñas del repo son

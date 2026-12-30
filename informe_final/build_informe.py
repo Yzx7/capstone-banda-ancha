@@ -15,7 +15,8 @@ import integrantes  # noqa: E402
 
 env = dict(os.environ,
            INFORME_MD='informe.md',
-           INFORME_OUT=integrantes.salida('informe_final', 'Informe final - Banda Ancha - Capstone.docx'),
+           INFORME_OUT=os.environ.get('INFORME_OUT') or integrantes.salida(
+               'informe_final', 'Informe final - Banda Ancha - Capstone.docx'),
            INFORME_PORTADA='Informe final del Proyecto Integrador (Capstone)',
            INFORME_TITULO='Red de banda ancha híbrida MPLS + SDN con defensa|'
                           'automática ante ataques DoS lentos',
