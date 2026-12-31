@@ -87,7 +87,7 @@ gns3/                    topología como código
   vm/                    instalar_vm.sh y servicios de la GNS3 VM (puente y NAT, GUI en la VPN)
 nms/                     Prometheus, Grafana, detector, SNMP y scripts de experimentos
 resultados/              CSV/logs de los experimentos y generador de gráficas
-informe_instalacion/     guía paso a paso: capturas crudas, anotadas y generador del .docx
+informe_instalacion/     guía paso a paso: capturas crudas y anotadas
 avance_01/               primer avance del proyecto (Markdown + bibliografía)
 figuras/                 diagrama de la topología final
 tools/                   captura de consolas a PNG, cliente de consola telnet, utilidades
@@ -126,11 +126,8 @@ por la red. El **monitor en vivo** pide `/ping.txt` cada 1 s con timeout de 10 s
 responde, ámbar con el contador en ms mientras espera y rojo si hay timeout. Los abonados
 simulados (`usuario.py`) piden solo `/` y no ejecutan el JS.
 
-La guía de instalación con cada paso y su captura se genera con
-`python informe_instalacion/guia_capstone.py`. En PDF están la
-[guía de instalación](informes/guia_instalacion.pdf), el
-[informe final](informes/informe_final.pdf) y el [avance 01](informes/avance_01.pdf), con la
-portada sin datos personales (`python tools/informes_publicos.py`).
+Documentos en PDF: [guía de instalación](informes/guia_instalacion.pdf) con cada paso y su
+captura, [informe final](informes/informe_final.pdf) y [avance 01](informes/avance_01.pdf).
 
 > La URL del servidor GNS3 se toma de la variable `GNS3_API` (o de `privado/entorno.json`,
 > fuera del repo); la IP de la VPN de `gns3/vm/` es un ejemplo. Las contraseñas del repo son

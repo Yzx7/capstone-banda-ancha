@@ -1,8 +1,7 @@
 """Integrantes del grupo para las portadas, leídos de privado/integrantes.json.
 
-Ese archivo no se versiona (datos personales). Sin él, las portadas salen con
-marcadores genéricos para que los scripts sigan funcionando en un clon público.
-Con CAPSTONE_PUBLICO=1 se ignora aunque exista (lo usa tools/informes_publicos.py).
+Ese archivo no se versiona (datos personales). Sin él, o con CAPSTONE_PUBLICO=1,
+las portadas llevan solo el autor del repo.
 """
 import json
 import os
@@ -16,7 +15,7 @@ def cargar(sep=", "):
     """Lista de (\"Apellidos<sep>Nombres\", código)."""
     ruta = os.path.join(PRIVADO, "integrantes.json")
     if os.environ.get("CAPSTONE_PUBLICO") == "1" or not os.path.exists(ruta):
-        return [(f"Integrante {i}", "") for i in (1, 2, 3)]
+        return [("Yuri Rodriguez", "")]
     with open(ruta, encoding="utf-8") as f:
         return [(f"{p['apellidos']}{sep}{p['nombres']}", p.get("codigo", "")) for p in json.load(f)]
 

@@ -8,7 +8,7 @@ mirando las capturas.
   real como una terminal. El `.txt` es el crudo. Rehacer el dibujo: `python term.py NN x --solo-render`.
 - **Navegador** (solo `.png`): Chrome por túnel SSH.
 - `anotar_capturas.py` → `capturas_doc/` con recuadros rojos (regex por línea en consola,
-  cajas en las del navegador). `guia_capstone.py` arma el Word.
+  cajas en las del navegador). La guía está en `../informes/guia_instalacion.pdf`.
 
 **G** = Gerson (GUI de GNS3 en Windows) · **C** = Claude.
 
